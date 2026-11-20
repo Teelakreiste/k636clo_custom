@@ -22,7 +22,8 @@ ROWS, COLS = 6, 22
 KEYS = {
     "Esc": 0x0001,
     "W": 0x0203, "A": 0x0302, "S": 0x0303, "D": 0x0304,
-    "Up": 0x040F, "Left": 0x050E, "Down": 0x050F, "Right": 0x0510,
+    # RZKEY_UP/LEFT/DOWN/RIGHT del SDK de Razer (0x050E es RCTRL)
+    "Up": 0x0410, "Left": 0x050F, "Down": 0x0510, "Right": 0x0511,
     "Space": 0x0507,
 }
 PATTERN = {

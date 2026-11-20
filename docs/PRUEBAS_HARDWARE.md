@@ -43,7 +43,7 @@ Software: Razer Synapse 4 (Chroma SDK 3.40), Artemis RGB con el proveedor OpenRG
 | 9 | Cerrar Artemis | k636 vuelve solo al efecto local (`fuente: efecto`) ✅ |
 | 10 | Lista de prioridad de Chroma | Artemis estaba **primero** → error *"Artemis is not the last item in the Razer Chroma SDK priority list"*. Se movió al final en Synapse → *Aplicaciones Chroma*; el error desaparece al reiniciar Artemis ✅ |
 | 11 | Wallpaper Engine con Razer Chroma activado | Synapse muestra Wallpaper Engine como app en uso; **el K636 sigue los colores del fondo** ✅ |
-| 12 | Mapeo por tecla: `tools/chroma_prueba.py 45` (API REST del Chroma SDK, `CHROMA_CUSTOM` 6×22) con Esc rojo, W/A/S/D verde, flechas amarillo, Espacio blanco y resto azul oscuro | El K636 muestra **exactamente** el patrón ✅ → los nombres de LED de OpenRGB y la matriz coinciden con las teclas reales |
+| 12 | Mapeo por tecla: `tools/chroma_prueba.py 45` (API REST del Chroma SDK, `CHROMA_CUSTOM` 6×22) con Esc rojo, W/A/S/D verde, flechas amarillo, Espacio blanco y resto azul oscuro | Esc, WASD y Espacio correctos ✅. En amarillo salieron **Ctrl derecho, flecha izquierda y flecha abajo**; flecha arriba y derecha no. **Causa: error del script**, que tenía las flechas una columna a la izquierda (`0x050E` es RCTRL; las flechas son `0x0410/0x050F/0x0510/0x0511`). Lo observado coincide con las teclas que el script pidió → la cadena mapea bien. Script corregido; falta repetir la prueba |
 | 13 | Inicio con Windows: el comando de `HKCU\…\Run` lanzado desde `C:\Windows\System32` | Arranca, conecta y transmite; servidor en 6742 ✅ (falta comprobar el orden frente a Artemis tras reiniciar la PC) |
 
 Pendiente de probar en hardware: cambio de brillo y velocidad (bytes ya idénticos a las
