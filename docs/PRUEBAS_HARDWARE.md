@@ -45,7 +45,8 @@ Software: Razer Synapse 4 (Chroma SDK 3.40), Artemis RGB con el proveedor OpenRG
 | 11 | Wallpaper Engine con Razer Chroma activado | Synapse muestra Wallpaper Engine como app en uso; **el K636 sigue los colores del fondo** ✅ |
 | 12 | Mapeo por tecla: `tools/chroma_prueba.py 45` (API REST del Chroma SDK, `CHROMA_CUSTOM` 6×22) con Esc rojo, W/A/S/D verde, flechas amarillo, Espacio blanco y resto azul oscuro | Esc, WASD y Espacio correctos ✅. En amarillo salieron **Ctrl derecho, flecha izquierda y flecha abajo**; flecha arriba y derecha no. **Causa: error del script**, que tenía las flechas una columna a la izquierda (`0x050E` es RCTRL; las flechas son `0x0410/0x050F/0x0510/0x0511`). Lo observado coincide con las teclas que el script pidió → la cadena mapea bien |
 | 12b | Misma prueba con el script corregido (45 s) | Esc rojo, WASD verde, **las 4 flechas** amarillo, Espacio blanco, Ctrl derecho y resto azul ✅ → **mapeo por tecla correcto** de punta a punta |
-| 13 | Inicio con Windows: el comando de `HKCU\…\Run` lanzado desde `C:\Windows\System32` | Arranca, conecta y transmite; servidor en 6742 ✅ (falta comprobar el orden frente a Artemis tras reiniciar la PC) |
+| 13 | Inicio con Windows: el comando de `HKCU\…\Run` lanzado desde `C:\Windows\System32` | Arranca, conecta y transmite; servidor en 6742 ✅ |
+| 13b | Reinicio de la PC con inicio automático y Artemis | Artemis arranca primero (18:51:21), falla y reintenta cada 30 s; k636 arranca solo (18:52:42); Artemis se conecta en el siguiente reintento (18:52:58) y Chroma vuelve ✅. El orden de arranque no importa |
 
 Pendiente de probar en hardware: cambio de brillo y velocidad (bytes ya idénticos a las
 capturas 09 y 10), frecuencia mínima estable del modo en vivo y comportamiento tras suspender la PC.

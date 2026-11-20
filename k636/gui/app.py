@@ -236,7 +236,7 @@ class MainWindow(QMainWindow):
         self.start_min = QCheckBox("Iniciar minimizado en la bandeja")
         self.start_min.toggled.connect(lambda v: self._set("start_minimized", v))
         f.addRow(self.start_min)
-        self.autostart = QCheckBox("Iniciar con Windows (antes que Artemis)")
+        self.autostart = QCheckBox("Iniciar con Windows")
         self.autostart.setChecked(autostart.is_enabled())
         self.autostart.toggled.connect(self._on_autostart)
         f.addRow(self.autostart)

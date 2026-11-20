@@ -35,8 +35,9 @@ teclado más. El protocolo se negocia hasta la versión 4 y está probado con el
 ### Configuración
 
 1. **k636:** abre `k636-gui` → pestaña *Chroma / OpenRGB* → activa *Servidor SDK de OpenRGB*
-   (puerto 6742). Activa también *Iniciar con Windows*: Artemis **no reintenta** si el servidor no
-   estaba listo cuando arrancó.
+   (puerto 6742). Activa también *Iniciar con Windows*. El orden de arranque no importa: si
+   Artemis arranca antes, su proveedor OpenRGB **reintenta cada 30 s** y se conecta solo
+   (comprobado tras reiniciar la PC).
 2. **Si tienes OpenRGB instalado**, no puede tener su propio servidor en el mismo puerto. Ciérralo
    o cambia uno de los dos puertos.
 3. **Artemis RGB** ([artemis-rgb.com](https://artemis-rgb.com)):

@@ -157,13 +157,13 @@ oficial que lo origina (ver [docs/SEGURIDAD.md](docs/SEGURIDAD.md)).
 | Las letras no escriben y hacen atajos (abren ventanas, seleccionan…); las flechas sí funcionan | Una tecla modificadora (Ctrl, Alt, Shift, Win) quedó "pegada" en Windows, por ejemplo al desconectar el teclado con una tecla pulsada | Pulsar y soltar cada modificadora en ambos lados, o Ctrl+Alt+Supr → Esc, o reconectar el teclado. Si pasa **sin** haber desconectado y con k636 abierto, repórtalo: se probaría a bajar los fps |
 | La aplicación dice "buscando teclado" | Teclado desconectado o en otro modo | Conectarlo por cable; se reconecta solo |
 | La aplicación está en "fallo" | Firma incorrecta o 3 errores USB seguidos | Desconectar y reconectar el teclado y pulsar *Reintentar* |
-| Artemis no muestra el K636 | Artemis arrancó antes que k636 | Abrir k636 primero (o activar *Iniciar con Windows*) y reiniciar Artemis |
+| Artemis no muestra el K636 | k636 no está abierto, o lleva menos de 30 s | Abrir k636 (o activar *Iniciar con Windows*); Artemis reintenta cada 30 s |
 | Chroma no llega al teclado | Artemis no está al final de la prioridad de Chroma | Ver [docs/CHROMA.md](docs/CHROMA.md), paso 4 |
 | "No se pudo abrir el puerto 6742" | OpenRGB tiene su servidor abierto | Cerrar OpenRGB o cambiar el puerto en los dos programas |
 
 ## Hoja de ruta
 
-1. Comprobar el orden de arranque con Artemis tras reiniciar la PC.
+1. Probar en hardware el modo ahorro (reposo a 5 fps) y activarlo por defecto si va bien.
 2. Medir la frecuencia mínima estable del modo en vivo (para bajar el consumo cuando no hay animación).
 3. Efecto reactivo a las teclas pulsadas.
 4. Captura del cambio de color de un efecto, para implementar la paleta.
