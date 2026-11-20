@@ -149,6 +149,17 @@ incluidas las pulsaciones de teclas. Los tests usan solo los feature reports fil
 Toda contribución que envíe un paquete nuevo al teclado debe venir con la captura del software
 oficial que lo origina (ver [docs/SEGURIDAD.md](docs/SEGURIDAD.md)).
 
+## Solución de problemas
+
+| Síntoma | Causa probable | Solución |
+|---|---|---|
+| Las letras no escriben y hacen atajos (abren ventanas, seleccionan…); las flechas sí funcionan | Una tecla modificadora (Ctrl, Alt, Shift, Win) quedó "pegada" en Windows, por ejemplo al desconectar el teclado con una tecla pulsada | Pulsar y soltar cada modificadora en ambos lados, o Ctrl+Alt+Supr → Esc, o reconectar el teclado. Si pasa **sin** haber desconectado y con k636 abierto, repórtalo: se probaría a bajar los fps |
+| La aplicación dice "buscando teclado" | Teclado desconectado o en otro modo | Conectarlo por cable; se reconecta solo |
+| La aplicación está en "fallo" | Firma incorrecta o 3 errores USB seguidos | Desconectar y reconectar el teclado y pulsar *Reintentar* |
+| Artemis no muestra el K636 | Artemis arrancó antes que k636 | Abrir k636 primero (o activar *Iniciar con Windows*) y reiniciar Artemis |
+| Chroma no llega al teclado | Artemis no está al final de la prioridad de Chroma | Ver [docs/CHROMA.md](docs/CHROMA.md), paso 4 |
+| "No se pudo abrir el puerto 6742" | OpenRGB tiene su servidor abierto | Cerrar OpenRGB o cambiar el puerto en los dos programas |
+
 ## Hoja de ruta
 
 1. Probar con un juego con Chroma por tecla (p. ej. teclas WASD resaltadas).
