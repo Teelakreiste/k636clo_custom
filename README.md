@@ -1,7 +1,8 @@
 # k636 — driver abierto de iluminación para el Redragon K636
 
 Control de la iluminación RGB por tecla del teclado **Redragon K636** (USB `258A:0049`,
-chip Sinowealth BYK916) sin el software oficial, y base para integrarlo con **Razer Chroma**.
+chip Sinowealth BYK916) sin el software oficial, con aplicación de escritorio, efectos propios e
+integración con **Razer Chroma** (por tecla vía Artemis, o 5 colores vía Chroma Broadcast).
 
 El protocolo se obtuvo capturando el tráfico USB del software oficial (`KeyboardDrv.exe`).
 El driver **solo envía paquetes con la forma exacta de esas capturas**.
@@ -20,8 +21,9 @@ El driver **solo envía paquetes con la forma exacta de esas capturas**.
 | Colores por tecla persistentes (Self-define) | ✅ Probado en hardware (una tecla) |
 | Efectos, brillo, velocidad (persistentes) | ✅ Bytes idénticos a las capturas · ✅ cambio de efecto probado en hardware |
 | Color fijo de los efectos (paleta) | ⛔ No implementado: falta una captura que cambie la paleta |
-| Interfaz gráfica | 🔜 Pendiente |
-| Integración con Razer Chroma | 🔜 Pendiente |
+| Aplicación de escritorio (efectos, pintado por tecla, bandeja) | ✅ Tests con motor simulado · ⏳ prueba en hardware |
+| Servidor SDK de OpenRGB (Artemis, Chroma por tecla) | ✅ Probado con el cliente `openrgb-python` |
+| Razer Chroma Broadcast (5 colores por zonas) | ✅ Tests con DLL simulada · requiere App ID de Razer |
 
 El detalle de cada prueba está en [docs/PRUEBAS_HARDWARE.md](docs/PRUEBAS_HARDWARE.md).
 
@@ -32,13 +34,29 @@ Requisitos: Windows 10/11, Python ≥ 3.10 y el K636 conectado por **cable USB**
 ```bash
 python -m venv .venv
 .venv\Scripts\activate
-pip install -e ".[dev]"
+pip install -e ".[gui]"        # o ".[dev]" para desarrollar (tests, cliente OpenRGB)
 ```
 
 **Cierra el software oficial** (`KeyboardDrv.exe`, también desde la bandeja del sistema)
 antes de usar el driver, para que los dos no escriban a la vez.
 
 ## Uso
+
+### Aplicación de escritorio
+
+```bash
+k636-gui            # o: python -m k636.gui
+```
+
+- **Iluminación:** ola arcoíris, espectro, respiración, estrellas, color fijo, degradado, por
+  tecla y apagado, con velocidad, dirección y brillo.
+- **Pintar por tecla:** selecciona teclas (clic o arrastrar; Ctrl para sumar) → *Pintar selección*.
+- **Chroma / OpenRGB:** servidor para Artemis y Razer Chroma Broadcast. Ver [docs/CHROMA.md](docs/CHROMA.md).
+- **Opciones:** fps, apagar al salir, iniciar minimizado, iniciar con Windows.
+- Sigue funcionando en la bandeja del sistema al cerrar la ventana. Se reconecta sola si
+  desconectas el teclado o la PC vuelve de la suspensión.
+
+Todo lo que hace la aplicación va al teclado **en vivo**: no escribe en la flash.
 
 ### Línea de comandos
 
@@ -93,12 +111,20 @@ with K636() as kb:
 k636/                 paquete Python
   driver.py           clase K636: transporte con lista blanca, config, por tecla, en vivo
   keymap.py           94 teclas → índices de LED (generado desde el Cfg.ini oficial)
+  effects.py          efectos por software y reparto de pocos colores en zonas
+  engine.py           motor en vivo: stream, prioridades, reconexión, paradas de seguridad
+  openrgb_server.py   servidor del SDK de OpenRGB (Artemis y otros clientes)
+  chroma_broadcast.py cliente de Razer Chroma Broadcast
+  settings.py         preferencias de la aplicación
+  gui/                aplicación de escritorio (PySide6)
   cli.py              línea de comandos
   data/               plantillas de paquetes constantes extraídas de las capturas
 tools/                utilidades de investigación (enumerar HID, descriptores, captura, mapa)
 tests/                tests que comparan el driver con las capturas byte a byte
   fixtures/           feature reports del teclado extraídos de las capturas (sin pulsaciones)
 docs/
+  ARQUITECTURA.md     módulos, hilos, prioridades y estados
+  CHROMA.md           integración con Razer Chroma (Artemis, Broadcast) y opciones descartadas
   PROTOCOLO.md        especificación del protocolo
   HALLAZGOS.md        identificación del chip y comparación con drivers existentes
   CAPTURA.md          cómo capturar el tráfico del software oficial
@@ -109,7 +135,7 @@ docs/
 ## Desarrollo
 
 ```bash
-pytest                                    # 13 tests contra las capturas, sin hardware
+pytest                                    # 38 tests, ninguno toca el teclado real
 python tools/enumerar_hid.py              # lista interfaces HID (solo lectura)
 python tools/descriptores.py              # report descriptors del K636 (solo lectura)
 python tools/analizar_captura.py capturas/02_esc_rojo.pcapng --dev 3
@@ -125,10 +151,11 @@ oficial que lo origina (ver [docs/SEGURIDAD.md](docs/SEGURIDAD.md)).
 
 ## Hoja de ruta
 
-1. Interfaz gráfica para elegir colores y efectos, sobre el modo en vivo.
-2. Servicio en segundo plano que mantenga el stream y se reconecte al volver de la suspensión.
-3. Integración con Razer Chroma: Chroma Broadcast API y, como alternativas, Artemis u OpenRGB.
+1. Prueba en hardware de la aplicación y de Artemis + Chroma de punta a punta.
+2. Medir la frecuencia mínima estable del modo en vivo (para bajar el consumo cuando no hay animación).
+3. Efecto reactivo a las teclas pulsadas.
 4. Captura del cambio de color de un efecto, para implementar la paleta.
+5. Instalador (PyInstaller) para no depender de Python.
 
 ## Referencias
 

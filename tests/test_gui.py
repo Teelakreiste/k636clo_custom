@@ -1,0 +1,85 @@
+"""Prueba de humo de la interfaz (offscreen, motor simulado: nunca toca el teclado real)."""
+import os
+import sys
+import time
+from pathlib import Path
+
+import pytest
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+os.environ.setdefault("QT_QPA_FONTDIR", r"C:\Windows\Fonts")
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+pytest.importorskip("PySide6")
+from PySide6.QtWidgets import QApplication  # noqa: E402
+
+from k636 import effects as fx  # noqa: E402
+from k636.engine import LiveEngine  # noqa: E402
+from k636.settings import Settings  # noqa: E402
+from test_engine import FakeKB, world  # noqa: E402
+
+
+@pytest.fixture(scope="module")
+def app():
+    return QApplication.instance() or QApplication([])
+
+
+def pump(app, seconds):
+    t = time.time() + seconds
+    while time.time() < t:
+        app.processEvents()
+        time.sleep(0.01)
+
+
+def make_window(app, w, **settings):
+    from k636.gui.app import MainWindow
+
+    class TestWindow(MainWindow):
+        def _save(self):
+            pass
+
+    eng = LiveEngine(fps=30, device_factory=lambda: FakeKB(w), is_present=lambda: True)
+    win = TestWindow(Settings(openrgb_enabled=False, **settings), engine=eng)
+    win.show()
+    return win
+
+
+def test_ventana_transmite_y_pinta(app, tmp_path):
+    w = world()
+    win = make_window(app, w)
+    try:
+        pump(app, 0.5)
+        assert w["frames"], "el motor simulado no recibió frames"
+        assert "Conectado" in win.status_text.text()
+        win.kb.set_selected(["Esc", "W"])
+        win._paint_selection((255, 0, 0))
+        pump(app, 0.3)
+        assert win.s.effect == fx.PerKey.name
+        assert w["frames"][-1]["Esc"] == (255, 0, 0)
+        win.brightness.setValue(50)
+        pump(app, 0.3)
+        assert w["frames"][-1]["Esc"] == (128, 0, 0)
+        win.grab().save(str(tmp_path / "ventana.png"))
+    finally:
+        win.quit()
+
+
+def test_openrgb_desde_la_interfaz(app):
+    openrgb = pytest.importorskip("openrgb")
+    w = world()
+    win = make_window(app, w, openrgb_port=0)
+    try:
+        win.openrgb_check.setChecked(True)
+        assert win.openrgb is not None
+        client = openrgb.OpenRGBClient("127.0.0.1", win.openrgb.port, name="artemis-simulado")
+        client.devices[0].set_color(openrgb.utils.RGBColor(0, 0, 255))
+        pump(app, 0.5)
+        assert w["frames"][-1]["Space"] == (0, 0, 255)
+        assert win.openrgb_clients.count() == 1
+        client.disconnect()
+        pump(app, 0.5)
+        assert win.openrgb_clients.count() == 0
+        assert w["frames"][-1].get("Space") != (0, 0, 255)       # vuelve al efecto local
+    finally:
+        win.quit()

@@ -32,7 +32,12 @@ Cualquier cambio que agregue un paquete nuevo debe cumplirlo.
    comandos persistentes del CLI exigen `--persistente`.
 7. **Nunca:** firmware, bootloader, actualización, borrado, keymap (`04 xx`), macros, paleta
    (todavía sin captura que la cambie), bloque `09 d0` ni barridos de offsets o valores.
-8. **No interrumpir una escritura.** No desconectes el teclado mientras se ejecuta un comando
+8. **Integraciones solo en vivo.** El servidor OpenRGB expone únicamente el modo *Direct*, ignora
+   `UPDATEMODE`/`SAVEMODE` y escucha solo en `127.0.0.1`. Chroma Broadcast solo aporta colores.
+   Ninguna integración puede escribir en la flash.
+9. **El motor se detiene solo.** Con firma incorrecta, o con 3 errores seguidos estando el teclado
+   conectado, pasa a `fallo` y no reintenta hasta que el usuario lo pide.
+10. **No interrumpir una escritura.** No desconectes el teclado mientras se ejecuta un comando
    persistente (dura unos 200 ms).
 
 ## Cómo agregar un paquete nuevo

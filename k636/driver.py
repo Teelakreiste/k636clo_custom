@@ -55,7 +55,15 @@ STATE_FILE = Path(os.environ.get("APPDATA", Path.home())) / "k636" / "perkey.jso
 
 
 class ProtocolError(RuntimeError):
-    """Paquete fuera de la lista blanca o respuesta inesperada. No se envió nada."""
+    """Paquete fuera de la lista blanca, respuesta inesperada o fallo de USB."""
+
+
+class DeviceNotFound(ProtocolError):
+    """El teclado no está conectado (o faltan sus colecciones HID)."""
+
+
+class SignatureError(ProtocolError):
+    """El dispositivo no es el K636 capturado: nunca reintentar ni escribir."""
 
 
 def effect_pair_offsets(effect: int) -> tuple[int, int]:
@@ -130,27 +138,34 @@ class K636:
     def open(self):
         if self.dry_run:
             return
-        found = {}
-        for d in hid.enumerate(VID, PID):
-            if d["interface_number"] != 1 or d["usage_page"] != 0xFF00:
-                continue
-            h = hid.device()
-            h.open_path(d["path"])
-            feats = _feature_reports(h.get_report_descriptor())
-            rid = next((r for r in feats if r in EXPECTED_FEATURES), None)
-            if rid is None:
-                h.close()
-                continue
-            if feats[rid] != EXPECTED_FEATURES[rid]:
-                h.close()
-                raise ProtocolError(f"report 0x{rid:02X} declara {feats[rid]} bytes, se esperaban "
-                                    f"{EXPECTED_FEATURES[rid]}: este no es el firmware capturado")
-            found[rid] = h
-        missing = set(EXPECTED_FEATURES) - set(found)
-        if missing:
+        found: dict[int, hid.device] = {}
+        try:
+            for d in hid.enumerate(VID, PID):
+                if d["interface_number"] != 1 or d["usage_page"] != 0xFF00:
+                    continue
+                h = hid.device()
+                try:
+                    h.open_path(d["path"])
+                    feats = _feature_reports(h.get_report_descriptor())
+                except OSError as e:
+                    h.close()
+                    raise DeviceNotFound(f"no se pudo abrir el teclado: {e}") from e
+                rid = next((r for r in feats if r in EXPECTED_FEATURES), None)
+                if rid is None or rid in found:
+                    h.close()
+                    continue
+                if feats[rid] != EXPECTED_FEATURES[rid]:
+                    h.close()
+                    raise SignatureError(f"report 0x{rid:02X} declara {feats[rid]} bytes, se esperaban "
+                                         f"{EXPECTED_FEATURES[rid]}: este no es el firmware capturado")
+                found[rid] = h
+            missing = set(EXPECTED_FEATURES) - set(found)
+            if missing:
+                raise DeviceNotFound(f"no se encontraron las colecciones HID de los reports {sorted(missing)}")
+        except BaseException:
             for h in found.values():
                 h.close()
-            raise ProtocolError(f"no se encontraron las colecciones HID de los reports {sorted(missing)}")
+            raise
         self._dev = found
 
     def close(self):
@@ -224,7 +239,7 @@ class K636:
         reply = self._get(0x05, 8)
         if reply[:len(IDENTIFY_REPLY)] != IDENTIFY_REPLY:
             self._broken = True
-            raise ProtocolError(f"firma inesperada {reply.hex(' ')}; esperada {IDENTIFY_REPLY.hex(' ')}")
+            raise SignatureError(f"firma inesperada {reply.hex(' ')}; esperada {IDENTIFY_REPLY.hex(' ')}")
         self._identified = True
         return reply
 

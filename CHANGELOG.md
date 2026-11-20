@@ -2,6 +2,28 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [0.2.0] — 2026-11-20
+
+### Añadido
+
+- `LiveEngine`: stream continuo en vivo con prioridad de fuentes, brillo por software,
+  reconexión automática (desconexión y suspensión) y paradas de seguridad.
+- Efectos por software: ola arcoíris, espectro, respiración, estrellas, color fijo, degradado,
+  por tecla y apagado. `distribute` reparte pocos colores en zonas (columnas, filas, principal).
+- Servidor del SDK de OpenRGB (protocolo ≤ 4, solo modo Direct, 127.0.0.1): el K636 aparece en
+  Artemis y otros clientes, que permiten Razer Chroma por tecla.
+- Cliente de Razer Chroma Broadcast (5 colores) con App ID configurable.
+- Aplicación de escritorio `k636-gui` (PySide6): vista previa en vivo, pintado por tecla, efectos,
+  integraciones, bandeja del sistema, instancia única, inicio con Windows, registro en archivo.
+- Excepciones `DeviceNotFound` y `SignatureError`.
+- Documentación: `docs/CHROMA.md` y `docs/ARQUITECTURA.md`.
+- Tests del motor, del servidor OpenRGB (con cliente real), de Chroma Broadcast y de la interfaz.
+
+### Cambiado
+
+- `live` del CLI envía a 28 fps por defecto (un frame suelto no se ve en el teclado).
+- `K636.open()` cierra siempre los handles ya abiertos si falla.
+
 ## [0.1.0] — 2026-11-20
 
 ### Añadido

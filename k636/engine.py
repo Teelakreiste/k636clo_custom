@@ -1,0 +1,271 @@
+"""Motor en vivo: mantiene el stream de frames (RAM del teclado, nunca la flash).
+
+- Un único hilo es dueño del dispositivo USB.
+- Compone el frame en cada tick: una fuente externa reciente (Chroma u OpenRGB) tiene
+  prioridad; si deja de llegar, vuelve al efecto local.
+- Reconexión automática: si desconectas el teclado o la PC sale de suspensión, espera a que
+  vuelva a aparecer, vuelve a comprobar la firma y sigue.
+- Seguridad: si el dispositivo **está conectado** pero falla varias veces seguidas, o la firma
+  no es la del K636, se detiene (estado ``FALLO``) y no reintenta hasta que se pida.
+"""
+from __future__ import annotations
+
+import logging
+import threading
+import time
+from dataclasses import dataclass
+from enum import Enum
+from typing import Callable
+
+import hid
+
+from .driver import PID, VID, DeviceNotFound, K636, ProtocolError, SignatureError
+from .effects import Effect, Frame, Off, scale
+
+log = logging.getLogger(__name__)
+
+
+class State(str, Enum):
+    DETENIDO = "detenido"
+    BUSCANDO = "buscando teclado"
+    CONECTADO = "conectado"
+    FALLO = "fallo"
+
+
+@dataclass
+class Status:
+    state: State
+    message: str = ""
+    source: str = ""            # "efecto", o el nombre de la fuente externa activa
+    fps: float = 0.0
+    frames: int = 0
+
+
+class LiveEngine:
+    def __init__(
+        self,
+        fps: float = 30.0,
+        brightness: float = 1.0,
+        external_timeout: float = 2.0,
+        max_failures: int = 3,
+        device_factory: Callable[[], K636] = K636,
+        is_present: Callable[[], bool] | None = None,
+        on_status: Callable[[Status], None] | None = None,
+        on_frame: Callable[[Frame], None] | None = None,
+        preview_fps: float = 15.0,
+    ):
+        self.fps = fps
+        self.brightness = brightness
+        self.external_timeout = external_timeout
+        self.max_failures = max_failures
+        self._factory = device_factory
+        self._is_present = is_present or (lambda: bool(hid.enumerate(VID, PID)))
+        self._on_status = on_status
+        self._on_frame = on_frame
+        self._preview_dt = 1.0 / preview_fps if preview_fps > 0 else 0.0
+
+        self._lock = threading.Lock()
+        self._effect: Effect = Off()
+        self._effect_t0 = time.monotonic()
+        self._external: dict[str, tuple[float, Frame, int, float | None]] = {}
+        self._thread: threading.Thread | None = None
+        self._stop = threading.Event()
+        self._wake = threading.Event()
+        self._status = Status(State.DETENIDO)
+        self._frames = 0
+        self._last_frame: Frame = {}
+
+    # ------------------------------------------------------------------ API pública
+    @property
+    def status(self) -> Status:
+        return self._status
+
+    @property
+    def effect(self) -> Effect:
+        return self._effect
+
+    @effect.setter
+    def effect(self, effect: Effect):
+        with self._lock:
+            self._effect = effect
+            self._effect_t0 = time.monotonic()
+
+    def push_external(self, source: str, frame: Frame, priority: int = 0, ttl: float | None = -1.0):
+        """Frame de una fuente externa (Chroma, OpenRGB).
+
+        ``ttl``: segundos de validez sin nuevos frames (-1 = ``external_timeout``, None = hasta
+        ``clear_external``). Entre fuentes válidas gana la de mayor ``priority`` y, a igualdad,
+        la más reciente.
+        """
+        ttl = self.external_timeout if ttl is not None and ttl < 0 else ttl
+        with self._lock:
+            self._external[source] = (time.monotonic(), dict(frame), priority, ttl)
+
+    def clear_external(self, source: str):
+        with self._lock:
+            self._external.pop(source, None)
+
+    @property
+    def last_frame(self) -> Frame:
+        return self._last_frame
+
+    def start(self):
+        if self._thread and self._thread.is_alive():
+            return
+        self._stop.clear()
+        self._thread = threading.Thread(target=self._run, name="k636-live", daemon=True)
+        self._thread.start()
+
+    def stop(self, blank: bool = False, timeout: float = 3.0):
+        """Detiene el stream. ``blank=True`` apaga las teclas antes de soltar el teclado."""
+        self._blank_on_stop = blank
+        self._stop.set()
+        self._wake.set()
+        if self._thread:
+            self._thread.join(timeout)
+        self._thread = None
+
+    def retry(self):
+        """Sale del estado FALLO (por ejemplo, después de reconectar el teclado)."""
+        if self._status.state == State.FALLO:
+            self.stop()
+            self.start()
+
+    # ------------------------------------------------------------------ hilo
+    def _set_status(self, state: State, message: str = "", source: str = "", fps: float = 0.0):
+        self._status = Status(state, message, source, fps, self._frames)
+        if self._on_status:
+            try:
+                self._on_status(self._status)
+            except Exception:  # la interfaz no debe tumbar el motor
+                log.exception("on_status")
+
+    def _compose(self, now: float) -> tuple[Frame, str]:
+        with self._lock:
+            fresh = [(prio, t, src, f) for src, (t, f, prio, ttl) in self._external.items()
+                     if ttl is None or now - t <= ttl]
+            effect, t0 = self._effect, self._effect_t0
+        if fresh:
+            _, _, source, frame = max(fresh, key=lambda x: (x[0], x[1]))
+            return frame, source
+        return effect.render(now - t0), "efecto"
+
+    def _sleep(self, seconds: float) -> bool:
+        """Espera interrumpible. Devuelve True si hay que salir."""
+        self._wake.wait(max(0.0, seconds))
+        self._wake.clear()
+        return self._stop.is_set()
+
+    def _run(self):
+        self._blank_on_stop = getattr(self, "_blank_on_stop", False)
+        failures = 0
+        kb: K636 | None = None
+        backoff = 1.0
+        try:
+            while not self._stop.is_set():
+                # --- conexión
+                if kb is None:
+                    if not self._is_present():
+                        self._set_status(State.BUSCANDO, "Conecta el teclado por USB")
+                        if self._sleep(1.0):
+                            break
+                        continue
+                    try:
+                        kb = self._factory()
+                        kb.open()
+                        kb.identify()
+                        self._set_status(State.CONECTADO, "Teclado listo")
+                        backoff = 1.0
+                    except SignatureError as e:
+                        self._close(kb)
+                        kb = None
+                        self._set_status(State.FALLO, f"No es el K636 esperado: {e}")
+                        return
+                    except DeviceNotFound as e:
+                        self._close(kb)
+                        kb = None
+                        self._set_status(State.BUSCANDO, str(e))
+                        if self._sleep(1.0):
+                            break
+                        continue
+                    except (ProtocolError, OSError) as e:
+                        self._close(kb)
+                        kb = None
+                        if self._fail(failures := failures + 1, e):
+                            return
+                        if self._sleep(backoff):
+                            break
+                        backoff = min(backoff * 2, 10.0)
+                        continue
+
+                # --- stream
+                period = 1.0 / max(1.0, min(self.fps, 60.0))
+                t_next = time.monotonic()
+                t_stat, n_stat, t_prev = t_next, 0, 0.0
+                ok_since = time.monotonic()
+                try:
+                    while not self._stop.is_set():
+                        now = time.monotonic()
+                        frame, source = self._compose(now)
+                        frame = scale(frame, self.brightness)
+                        kb.live_frame(frame)
+                        self._frames += 1
+                        n_stat += 1
+                        self._last_frame = frame
+                        if failures and now - ok_since > 10:
+                            failures = 0
+                        if self._on_frame and now - t_prev >= self._preview_dt:
+                            t_prev = now
+                            try:
+                                self._on_frame(frame)
+                            except Exception:
+                                log.exception("on_frame")
+                        if now - t_stat >= 1.0:
+                            self._set_status(State.CONECTADO, "Transmitiendo", source, n_stat / (now - t_stat))
+                            t_stat, n_stat = now, 0
+                        period = 1.0 / max(1.0, min(self.fps, 60.0))
+                        t_next += period
+                        if t_next < now - period:      # nos atrasamos (p. ej. suspensión): resincronizar
+                            t_next = now + period
+                        if self._sleep(t_next - time.monotonic()):
+                            break
+                except (ProtocolError, OSError) as e:
+                    self._close(kb)
+                    kb = None
+                    if not self._is_present():
+                        self._set_status(State.BUSCANDO, "Teclado desconectado")
+                        continue
+                    if self._fail(failures := failures + 1, e):
+                        return
+                    if self._sleep(backoff):
+                        break
+                    backoff = min(backoff * 2, 10.0)
+        finally:
+            if kb is not None:
+                if self._blank_on_stop:
+                    try:
+                        for _ in range(5):
+                            kb.live_frame({})
+                            time.sleep(0.036)
+                    except Exception:
+                        pass
+                self._close(kb)
+            if self._status.state != State.FALLO:
+                self._set_status(State.DETENIDO)
+
+    def _fail(self, failures: int, error: Exception) -> bool:
+        log.warning("fallo %d/%d: %s", failures, self.max_failures, error)
+        if failures >= self.max_failures:
+            self._set_status(State.FALLO, f"Se detuvo tras {failures} errores seguidos: {error}. "
+                                          "Desconecta y reconecta el teclado y pulsa Reintentar.")
+            return True
+        self._set_status(State.BUSCANDO, f"Error ({failures}/{self.max_failures}): {error}")
+        return False
+
+    @staticmethod
+    def _close(kb: K636 | None):
+        if kb is not None:
+            try:
+                kb.close()
+            except Exception:
+                pass
