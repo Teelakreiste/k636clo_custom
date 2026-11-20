@@ -141,6 +141,7 @@ python tools/descriptores.py              # report descriptors del K636 (solo le
 python tools/analizar_captura.py capturas/02_esc_rojo.pcapng --dev 3
 python tools/extraer_fixtures.py          # regenera tests/fixtures desde capturas/
 python tools/generar_mapa.py              # regenera k636/keymap.py desde el Cfg.ini
+python tools/chroma_prueba.py 30          # patrón de prueba vía Chroma (Esc rojo, WASD verde…)
 ```
 
 Las capturas `.pcapng` completas **no se versionan**: USBPcap registra todo el bus USB,
@@ -162,7 +163,7 @@ oficial que lo origina (ver [docs/SEGURIDAD.md](docs/SEGURIDAD.md)).
 
 ## Hoja de ruta
 
-1. Probar con un juego con Chroma por tecla (p. ej. teclas WASD resaltadas).
+1. Comprobar el orden de arranque con Artemis tras reiniciar la PC.
 2. Medir la frecuencia mínima estable del modo en vivo (para bajar el consumo cuando no hay animación).
 3. Efecto reactivo a las teclas pulsadas.
 4. Captura del cambio de color de un efecto, para implementar la paleta.
