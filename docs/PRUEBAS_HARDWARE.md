@@ -32,5 +32,17 @@ de ejecutarse.
 | 7 | Desconectar y reconectar con la aplicación abierta | Vuelve sola ✅. El envío falló cuando Windows aún listaba el teclado y se contó como "error 1/3" → **corregido** (espera 0,5 s y vuelve a comprobar antes de contar). |
 | 7b | Tres desconexiones seguidas, con la corrección | Las tres se detectan como "Teclado desconectado", sin errores. Retoma en 4–13 s ✅ |
 
+## 2026-11-20 — Razer Chroma de punta a punta (Artemis)
+
+Software: Razer Synapse 4 (Chroma SDK 3.40), Artemis RGB con el proveedor OpenRGB y el plugin
+*Chroma Reader* 2.0, Wallpaper Engine como app Chroma.
+
+| # | Prueba | Resultado observado |
+|---|---|---|
+| 8 | Artemis se conecta a `k636-gui` | Conexión TCP a `127.0.0.1:6742`; Artemis registra *"OpenRGBDeviceProvider added Redragon K636"*; k636 pasa a `fuente: openrgb` ✅ |
+| 9 | Cerrar Artemis | k636 vuelve solo al efecto local (`fuente: efecto`) ✅ |
+| 10 | Lista de prioridad de Chroma | Artemis estaba **primero** → error *"Artemis is not the last item in the Razer Chroma SDK priority list"*. Se movió al final en Synapse → *Aplicaciones Chroma*; el error desaparece al reiniciar Artemis ✅ |
+| 11 | Wallpaper Engine con Razer Chroma activado | Synapse muestra Wallpaper Engine como app en uso; **el K636 sigue los colores del fondo** ✅ |
+
 Pendiente de probar en hardware: cambio de brillo y velocidad (bytes ya idénticos a las
 capturas 09 y 10), frecuencia mínima estable del modo en vivo y comportamiento tras suspender la PC.

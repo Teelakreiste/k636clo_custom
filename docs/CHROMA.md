@@ -45,9 +45,22 @@ teclado más. El protocolo se negocia hasta la versión 4 y está probado con el
    - Instala y activa el plugin **Chroma** (*Artemis.Plugins.LayerBrushes.Chroma*). Pide el
      Razer Chroma SDK, que ya tienes instalado con Synapse (versión 3.40).
    - En el perfil, agrega una capa con el pincel **Chroma** sobre el K636.
-4. En k636, la barra de estado muestra `fuente: OpenRGB/Artemis` mientras Artemis manda colores,
+4. **Prioridad en Synapse (imprescindible):** Artemis también se registra como app Chroma. Si
+   queda por encima de los juegos, Razer le da el control a Artemis y el lector no recibe nada útil
+   (Artemis avisa en su registro: *"Artemis is not the last item in the Razer Chroma SDK
+   priority list"*). En **Synapse → Chroma → Aplicaciones Chroma → Lista de prioridad de
+   aplicaciones**, arrastra `Artemis.UI.Windows.exe` **al final**, deja su interruptor activado y
+   reinicia Artemis. La lista se guarda en
+   `HKLM\SOFTWARE\WOW6432Node\Razer Chroma SDK\Apps\PriorityList`.
+5. **Probar sin juegos:** Wallpaper Engine → *Ajustes → General* → activa **Razer Chroma** en los
+   plugins de LED. El K636 debe seguir los colores del fondo, y Synapse (Chroma → Panel) muestra
+   *Wallpaper Engine* como app en uso.
+6. En k636, la barra de estado muestra `fuente: OpenRGB/Artemis` mientras Artemis manda colores,
    y la lista *Clientes* muestra a Artemis conectado.
-5. Si Artemis se desconecta, k636 vuelve solo al efecto local.
+7. Si Artemis se desconecta, k636 vuelve solo al efecto local.
+
+**Probado en hardware el 2026-11-20:** Wallpaper Engine → Chroma → Artemis → k636 → K636 ✅
+(ver `docs/PRUEBAS_HARDWARE.md`, pruebas 8–11).
 
 Prioridad de fuentes en el motor: **OpenRGB > Chroma Broadcast > efecto local**.
 
