@@ -23,5 +23,14 @@ de ejecutarse.
 | 3b | Desconectar y reconectar | — | **Esc sigue rojo** ✅ (persistente). Firma y config se leen bien. |
 | 4 | Restaurar Reaction | `05 83 b6`, `03 b6` (cambios `0x14: 1→0`, `0x15: 0x15→0x0c`) | Reaction ✅. Config **idéntica byte a byte** a la copia previa ✅. |
 
+## 2026-11-20 — Aplicación de escritorio v0.2.0
+
+| # | Prueba | Resultado observado |
+|---|---|---|
+| 5 | `k636-gui` con el efecto Ola arcoíris (30 fps en vivo) | La ola se ve en el teclado igual que en la ventana ✅ |
+| 6 | Cambiar efectos, brillo, velocidad, pintar selección | Todo se aplica al instante ✅ |
+| 7 | Desconectar y reconectar con la aplicación abierta | Vuelve sola ✅. El envío falló cuando Windows aún listaba el teclado y se contó como "error 1/3" → **corregido** (espera 0,5 s y vuelve a comprobar antes de contar). |
+| 7b | Tres desconexiones seguidas, con la corrección | Las tres se detectan como "Teclado desconectado", sin errores. Retoma en 4–13 s ✅ |
+
 Pendiente de probar en hardware: cambio de brillo y velocidad (bytes ya idénticos a las
 capturas 09 y 10), frecuencia mínima estable del modo en vivo y comportamiento tras suspender la PC.

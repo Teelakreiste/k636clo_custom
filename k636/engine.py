@@ -133,6 +133,10 @@ class LiveEngine:
 
     # ------------------------------------------------------------------ hilo
     def _set_status(self, state: State, message: str = "", source: str = "", fps: float = 0.0):
+        prev = self._status
+        if state != prev.state or message != prev.message or source != prev.source:
+            log.info("estado: %s%s%s", state.value, f" · {message}" if message else "",
+                     f" · fuente: {source}" if source else "")
         self._status = Status(state, message, source, fps, self._frames)
         if self._on_status:
             try:
@@ -232,6 +236,10 @@ class LiveEngine:
                 except (ProtocolError, OSError) as e:
                     self._close(kb)
                     kb = None
+                    # Al desconectar, Windows tarda un poco en retirar el dispositivo de la lista:
+                    # esperar antes de decidir si fue una desconexión o un error real.
+                    if self._sleep(0.5):
+                        break
                     if not self._is_present():
                         self._set_status(State.BUSCANDO, "Teclado desconectado")
                         continue

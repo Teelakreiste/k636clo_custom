@@ -21,7 +21,7 @@ El driver **solo envía paquetes con la forma exacta de esas capturas**.
 | Colores por tecla persistentes (Self-define) | ✅ Probado en hardware (una tecla) |
 | Efectos, brillo, velocidad (persistentes) | ✅ Bytes idénticos a las capturas · ✅ cambio de efecto probado en hardware |
 | Color fijo de los efectos (paleta) | ⛔ No implementado: falta una captura que cambie la paleta |
-| Aplicación de escritorio (efectos, pintado por tecla, bandeja) | ✅ Tests con motor simulado · ⏳ prueba en hardware |
+| Aplicación de escritorio (efectos, pintado por tecla, bandeja) | ✅ Probada en hardware (efectos, pintado, reconexión) |
 | Servidor SDK de OpenRGB (Artemis, Chroma por tecla) | ✅ Probado con el cliente `openrgb-python` |
 | Razer Chroma Broadcast (5 colores por zonas) | ✅ Tests con DLL simulada · requiere App ID de Razer |
 
@@ -151,7 +151,7 @@ oficial que lo origina (ver [docs/SEGURIDAD.md](docs/SEGURIDAD.md)).
 
 ## Hoja de ruta
 
-1. Prueba en hardware de la aplicación y de Artemis + Chroma de punta a punta.
+1. Prueba de Artemis + Chroma de punta a punta.
 2. Medir la frecuencia mínima estable del modo en vivo (para bajar el consumo cuando no hay animación).
 3. Efecto reactivo a las teclas pulsadas.
 4. Captura del cambio de color de un efecto, para implementar la paleta.
