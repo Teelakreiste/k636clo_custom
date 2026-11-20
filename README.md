@@ -1,0 +1,140 @@
+# k636 — driver abierto de iluminación para el Redragon K636
+
+Control de la iluminación RGB por tecla del teclado **Redragon K636** (USB `258A:0049`,
+chip Sinowealth BYK916) sin el software oficial, y base para integrarlo con **Razer Chroma**.
+
+El protocolo se obtuvo capturando el tráfico USB del software oficial (`KeyboardDrv.exe`).
+El driver **solo envía paquetes con la forma exacta de esas capturas**.
+
+> ⚠️ **El VID/PID `258A:0049` lo comparten muchos teclados distintos** (Redragon K617, K622,
+> K631, K668, FL Esports F11, BY Tech GK850…). Herramientas que asumieron la disposición de
+> otro modelo **han brickeado teclados**. Este driver comprueba la firma del K636 antes de
+> escribir, pero úsalo solo con un K636. Lee [docs/SEGURIDAD.md](docs/SEGURIDAD.md).
+
+## Estado
+
+| Función | Estado |
+|---|---|
+| Identificación y lectura de configuración | ✅ Probado en hardware |
+| Colores **en vivo** (RAM, sin escribir en la flash) | ✅ Probado en hardware |
+| Colores por tecla persistentes (Self-define) | ✅ Probado en hardware (una tecla) |
+| Efectos, brillo, velocidad (persistentes) | ✅ Bytes idénticos a las capturas · ✅ cambio de efecto probado en hardware |
+| Color fijo de los efectos (paleta) | ⛔ No implementado: falta una captura que cambie la paleta |
+| Interfaz gráfica | 🔜 Pendiente |
+| Integración con Razer Chroma | 🔜 Pendiente |
+
+El detalle de cada prueba está en [docs/PRUEBAS_HARDWARE.md](docs/PRUEBAS_HARDWARE.md).
+
+## Instalación
+
+Requisitos: Windows 10/11, Python ≥ 3.10 y el K636 conectado por **cable USB**.
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate
+pip install -e ".[dev]"
+```
+
+**Cierra el software oficial** (`KeyboardDrv.exe`, también desde la bandeja del sistema)
+antes de usar el driver, para que los dos no escriban a la vez.
+
+## Uso
+
+### Línea de comandos
+
+```bash
+k636 info                          # solo lectura: firma del modelo y efecto actual
+k636 live Esc=ff0000 W=00ff00      # colores en vivo durante 5 s (no se guardan)
+k636 list-keys                     # nombres de tecla válidos
+k636 list-effects                  # efectos de hardware
+
+# Los comandos que escriben en la flash exigen --persistente:
+k636 --persistente key Esc=ff0000  # una tecla, conserva las demás
+k636 --persistente all 0000ff      # todas las teclas
+k636 --persistente effect 3        # Rainbow
+k636 --persistente brightness 2    # 0..4, efecto activo
+k636 --persistente speed 4         # 1..4, efecto activo
+
+k636 --dry-run -v --persistente all ff0000   # muestra los paquetes sin abrir el teclado
+```
+
+### Desde Python
+
+```python
+import time
+from k636 import K636
+
+with K636() as kb:
+    kb.identify()                                  # obligatorio: verifica la firma del K636
+    print(kb.get_state())
+
+    # En vivo: hay que mandar frames de forma continua (~28 fps); el último se queda al parar.
+    for _ in range(100):
+        kb.live_frame({"Esc": (255, 0, 0), "W": (0, 255, 0)})
+        time.sleep(0.036)
+
+    # Persistente (flash): úsalo poco, nunca para animaciones.
+    kb.set_key_color("Esc", (255, 0, 0))
+    kb.set_effect(12)                              # Reaction
+```
+
+## Modos de iluminación
+
+| | En vivo (`live_frame`) | Persistente (`set_all_colors`, `set_effect`…) |
+|---|---|---|
+| Dónde se guarda | RAM del teclado | Flash del teclado |
+| Al desconectar el teclado | Vuelve al efecto guardado | Se mantiene |
+| Frecuencia | Continua, ~28 fps | Puntual (como el botón "Aplicar") |
+| Uso | Chroma, animaciones, interfaz | Efecto o colores por defecto |
+
+## Estructura
+
+```text
+k636/                 paquete Python
+  driver.py           clase K636: transporte con lista blanca, config, por tecla, en vivo
+  keymap.py           94 teclas → índices de LED (generado desde el Cfg.ini oficial)
+  cli.py              línea de comandos
+  data/               plantillas de paquetes constantes extraídas de las capturas
+tools/                utilidades de investigación (enumerar HID, descriptores, captura, mapa)
+tests/                tests que comparan el driver con las capturas byte a byte
+  fixtures/           feature reports del teclado extraídos de las capturas (sin pulsaciones)
+docs/
+  PROTOCOLO.md        especificación del protocolo
+  HALLAZGOS.md        identificación del chip y comparación con drivers existentes
+  CAPTURA.md          cómo capturar el tráfico del software oficial
+  SEGURIDAD.md        reglas de seguridad del proyecto
+  PRUEBAS_HARDWARE.md registro de pruebas en el teclado real
+```
+
+## Desarrollo
+
+```bash
+pytest                                    # 13 tests contra las capturas, sin hardware
+python tools/enumerar_hid.py              # lista interfaces HID (solo lectura)
+python tools/descriptores.py              # report descriptors del K636 (solo lectura)
+python tools/analizar_captura.py capturas/02_esc_rojo.pcapng --dev 3
+python tools/extraer_fixtures.py          # regenera tests/fixtures desde capturas/
+python tools/generar_mapa.py              # regenera k636/keymap.py desde el Cfg.ini
+```
+
+Las capturas `.pcapng` completas **no se versionan**: USBPcap registra todo el bus USB,
+incluidas las pulsaciones de teclas. Los tests usan solo los feature reports filtrados.
+
+Toda contribución que envíe un paquete nuevo al teclado debe venir con la captura del software
+oficial que lo origina (ver [docs/SEGURIDAD.md](docs/SEGURIDAD.md)).
+
+## Hoja de ruta
+
+1. Interfaz gráfica para elegir colores y efectos, sobre el modo en vivo.
+2. Servicio en segundo plano que mantenga el stream y se reconecte al volver de la suspensión.
+3. Integración con Razer Chroma: Chroma Broadcast API y, como alternativas, Artemis u OpenRGB.
+4. Captura del cambio de color de un efecto, para implementar la paleta.
+
+## Referencias
+
+- [redragon_k622_rgb_cli](https://github.com/Saka-CS/redragon_k622_rgb_cli): misma familia, protocolo e informe de incidente.
+- [k668-re](https://github.com/ejrydhfs/k668-re): ingeniería inversa de `KeyboardDrv.exe`, `SendMusicData`.
+- [drakelight](https://github.com/DavidMakin/drakelight): enfoque de lectura, validación y escritura mínima.
+- [OpenRGB](https://gitlab.com/CalcProgrammer1/OpenRGB): detector `258A:0049` desactivado por bricks.
+
+Proyecto no oficial, sin relación con Redragon ni Razer. Úsalo bajo tu propio riesgo.

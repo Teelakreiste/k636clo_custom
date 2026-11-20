@@ -1,0 +1,17 @@
+# Entorno
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+
+# Capturas USB completas: contienen todo el bus USB, incluidas pulsaciones de teclas.
+# Solo se versionan los fixtures filtrados de tests/fixtures/ (tools/extraer_fixtures.py).
+capturas/
+*.pcapng
+*.pcap
+
+# Copias de la configuración del teclado del usuario
+backups/
