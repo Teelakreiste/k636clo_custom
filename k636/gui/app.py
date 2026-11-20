@@ -30,6 +30,7 @@ from .keyboard_view import KeyboardView
 log = logging.getLogger("k636.gui")
 
 PRIO_BROADCAST, PRIO_OPENRGB = 1, 2
+IDLE_FPS = 5.0
 EFFECT_ORDER = [fx.Wave.name, fx.Spectrum.name, fx.Breathing.name, fx.Starlight.name, fx.Static.name,
                 fx.Gradient.name, fx.PerKey.name, fx.Off.name]
 USES_COLOR = {fx.Static.name, fx.Breathing.name, fx.Gradient.name}
@@ -74,7 +75,8 @@ class MainWindow(QMainWindow):
         self.s = settings
         self.bridge = Bridge()
         if engine is None:
-            engine = LiveEngine(fps=self.s.fps, brightness=self.s.brightness / 100)
+            engine = LiveEngine(fps=self.s.fps, brightness=self.s.brightness / 100,
+                                idle_fps=IDLE_FPS if self.s.idle_saving else 0.0)
         engine._on_status = self.bridge.status.emit       # (los tests inyectan un motor simulado)
         engine._on_frame = self.bridge.frame.emit
         self.engine = engine
@@ -224,6 +226,10 @@ class MainWindow(QMainWindow):
         self.fps = QSpinBox(minimum=10, maximum=60, suffix=" fps")
         self.fps.valueChanged.connect(self._on_fps)
         f.addRow("Frecuencia", self.fps)
+        self.idle_saving = QCheckBox(f"Ahorro: si los colores no cambian, enviar a {IDLE_FPS:g} fps")
+        self.idle_saving.setToolTip("Cualquier cambio vuelve a la frecuencia completa al instante.")
+        self.idle_saving.toggled.connect(self._on_idle_saving)
+        f.addRow(self.idle_saving)
         self.blank_exit = QCheckBox("Apagar las teclas al salir")
         self.blank_exit.toggled.connect(lambda v: self._set("blank_on_exit", v))
         f.addRow(self.blank_exit)
@@ -257,7 +263,8 @@ class MainWindow(QMainWindow):
     # ================================================================== estado <-> UI
     def _load_into_ui(self):
         s = self.s
-        widgets = (self.effect_combo, self.speed, self.direction, self.brightness, self.fps, self.blank_exit,
+        widgets = (self.effect_combo, self.speed, self.direction, self.brightness, self.fps, self.idle_saving,
+                   self.blank_exit,
                    self.start_min, self.openrgb_check, self.openrgb_port, self.chroma_check, self.chroma_appid,
                    self.chroma_layout, self.chroma_smooth)
         for wd in widgets:
@@ -267,6 +274,7 @@ class MainWindow(QMainWindow):
         self.direction.setCurrentText(s.direction)
         self.brightness.setValue(s.brightness)
         self.fps.setValue(s.fps)
+        self.idle_saving.setChecked(s.idle_saving)
         self.blank_exit.setChecked(s.blank_on_exit)
         self.start_min.setChecked(s.start_minimized)
         self.openrgb_check.setChecked(s.openrgb_enabled)
@@ -325,6 +333,10 @@ class MainWindow(QMainWindow):
     def _on_fps(self, v):
         self._set("fps", v)
         self.engine.fps = v
+
+    def _on_idle_saving(self, on):
+        self._set("idle_saving", on)
+        self.engine.idle_fps = IDLE_FPS if on else 0.0
 
     def _pick(self, attr):
         cur = QColor(*getattr(self.s, attr))

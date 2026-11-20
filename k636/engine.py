@@ -53,8 +53,15 @@ class LiveEngine:
         on_status: Callable[[Status], None] | None = None,
         on_frame: Callable[[Frame], None] | None = None,
         preview_fps: float = 15.0,
+        idle_fps: float = 0.0,
+        hot_hold: float = 1.0,
     ):
+        """``idle_fps`` > 0 activa el ahorro: si el frame no cambia durante ``hot_hold`` segundos,
+        se reenvía solo a ``idle_fps``; cualquier cambio vuelve a ``fps`` en el siguiente tick y
+        se mantiene ahí al menos ``hot_hold`` segundos (un frame suelto no siempre se ve)."""
         self.fps = fps
+        self.idle_fps = idle_fps
+        self.hot_hold = hot_hold
         self.brightness = brightness
         self.external_timeout = external_timeout
         self.max_failures = max_failures
@@ -207,14 +214,21 @@ class LiveEngine:
                 t_next = time.monotonic()
                 t_stat, n_stat, t_prev = t_next, 0, 0.0
                 ok_since = time.monotonic()
+                last_sent: Frame | None = None         # tras (re)conectar, el primer frame siempre sale
+                t_sent = hot_until = 0.0
                 try:
                     while not self._stop.is_set():
                         now = time.monotonic()
                         frame, source = self._compose(now)
                         frame = scale(frame, self.brightness)
-                        kb.live_frame(frame)
-                        self._frames += 1
-                        n_stat += 1
+                        if frame != last_sent:
+                            hot_until = now + self.hot_hold
+                        idle = self.idle_fps > 0 and now >= hot_until
+                        if not idle or now - t_sent >= 1.0 / self.idle_fps:
+                            kb.live_frame(frame)
+                            last_sent, t_sent = frame, now
+                            self._frames += 1
+                            n_stat += 1
                         self._last_frame = frame
                         if failures and now - ok_since > 10:
                             failures = 0
@@ -225,7 +239,8 @@ class LiveEngine:
                             except Exception:
                                 log.exception("on_frame")
                         if now - t_stat >= 1.0:
-                            self._set_status(State.CONECTADO, "Transmitiendo", source, n_stat / (now - t_stat))
+                            self._set_status(State.CONECTADO, "En reposo" if idle else "Transmitiendo",
+                                             source, n_stat / (now - t_stat))
                             t_stat, n_stat = now, 0
                         period = 1.0 / max(1.0, min(self.fps, 60.0))
                         t_next += period

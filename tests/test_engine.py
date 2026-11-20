@@ -167,3 +167,43 @@ def test_prioridad_y_fuente_sin_caducidad():
     eng.clear_external("broadcast")
     assert wait_until(lambda: w["frames"][-1].get("Esc") == (0, 0, 255))
     eng.stop()
+
+
+def test_ahorro_reduce_envios_si_no_hay_cambios():
+    w = world()
+    eng, _ = make(w, idle_fps=5, hot_hold=0.3)
+    eng.effect = fx.Static((10, 20, 30))
+    eng.start()
+    time.sleep(1.5)
+    n = len(w["frames"])
+    eng.stop()
+    # sin ahorro serían ~90 (60 fps); con ahorro: ~18 en caliente + ~6 en reposo
+    assert 10 < n < 40, n
+    assert eng.status.state == State.DETENIDO
+
+
+def test_ahorro_reacciona_al_instante_a_un_cambio():
+    w = world()
+    eng, statuses = make(w, idle_fps=2, hot_hold=0.3)
+    eng.effect = fx.Static((0, 0, 255))
+    eng.start()
+    time.sleep(1.2)                                   # ya en reposo
+    t0 = time.time()
+    eng.push_external("openrgb", {"Esc": (255, 0, 0)}, priority=2, ttl=None)
+    assert wait_until(lambda: w["frames"][-1].get("Esc") == (255, 0, 0), 0.2), "tardó más de 200 ms"
+    n = len(w["frames"])
+    time.sleep(0.25)                                  # sigue en caliente tras el cambio
+    assert len(w["frames"]) - n >= 8
+    assert time.time() - t0 < 1.0
+    assert any(s.message == "En reposo" for s in statuses)
+    eng.stop()
+
+
+def test_sin_ahorro_envia_siempre():
+    w = world()
+    eng, _ = make(w)                                  # idle_fps=0 por defecto
+    eng.effect = fx.Static((1, 1, 1))
+    eng.start()
+    time.sleep(1.0)
+    eng.stop()
+    assert len(w["frames"]) > 45

@@ -25,6 +25,7 @@ class Settings:
     perkey: dict[str, tuple[int, int, int]] = field(default_factory=dict)
     brightness: int = 100                    # 0..100 (por software)
     fps: int = 30
+    idle_saving: bool = False                # bajar a pocos fps cuando no hay cambios
     blank_on_exit: bool = False
     start_minimized: bool = False
     openrgb_enabled: bool = True
