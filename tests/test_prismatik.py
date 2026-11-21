@@ -184,3 +184,14 @@ def test_read_conf(tmp_path):
     c = read_conf(p)
     assert (c.port, c.key, c.enabled, c.found) == (4000, "abc", True, True)
     assert read_conf(tmp_path / "no.conf").found is False
+
+
+def test_realce_de_color():
+    from k636.prismatik import enhance
+    f = {"A": (100, 80, 60), "B": (0, 0, 0), "C": (250, 10, 10)}
+    assert enhance(f, 1.0, 1.0) is f
+    e = enhance(f, 1.6, 1.4)
+    r, g, b = e["A"]
+    assert r > 100 and (r - b) > (100 - 60)                 # más brillo y más saturación
+    assert e["B"] == (0, 0, 0)                              # el negro sigue negro
+    assert max(e["C"]) == 255 and e["C"][0] > e["C"][1]     # sin desbordar y conservando el tono

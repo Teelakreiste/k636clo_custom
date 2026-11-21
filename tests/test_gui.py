@@ -117,7 +117,7 @@ def test_prismatik_debajo_y_chroma_encima(app, monkeypatch):
     prism.colors = [(0, 0, 180)] * len(LEDS)
     monkeypatch.setattr(appmod, "read_conf", lambda: PrismatikConf(port=prism.port, enabled=True, found=True))
     w = world()
-    win = make_window(app, w, openrgb_port=0, prismatik_enabled=True)
+    win = make_window(app, w, openrgb_port=0, prismatik_enabled=True, prismatik_saturation=1.0, prismatik_gain=1.0)
     try:
         pump(app, 1.4)                                      # la barra de estado se refresca cada 1 s
         assert w["frames"][-1]["Space"] == (0, 0, 180), "no sigue a Prismatik"

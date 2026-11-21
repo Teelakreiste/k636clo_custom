@@ -35,6 +35,8 @@ class Settings:
     chroma_layout: str = "columnas"
     chroma_smooth: bool = True
     prismatik_enabled: bool = False
+    prismatik_saturation: float = 1.6          # realce de color para la fuente Prismatik
+    prismatik_gain: float = 1.4
     openrgb_transparent_black: bool = True     # negro de Artemis deja ver la capa de abajo
 
     # ------------------------------------------------------------------ persistencia

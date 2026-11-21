@@ -167,6 +167,22 @@ def apply_weights(weights: Weights, colors: list[RGB]) -> Frame:
     return out
 
 
+def enhance(frame: Frame, saturation: float = 1.0, gain: float = 1.0) -> Frame:
+    """Realce para teclas: Prismatik da promedios de zona (oscuros y grisáceos).
+
+    ``saturation`` aleja cada color del gris; ``gain`` multiplica el brillo. Ambos sin pasar de 255.
+    """
+    if saturation == 1.0 and gain == 1.0:
+        return frame
+    out: Frame = {}
+    for key, (r, g, b) in frame.items():
+        gray = (r + g + b) / 3
+        r2, g2, b2 = ((gray + (c - gray) * saturation) * gain for c in (r, g, b))
+        m = max(r2, g2, b2, 255.0)
+        out[key] = tuple(max(0, min(255, int(c * 255 / m + 0.5))) for c in (r2, g2, b2))  # type: ignore[misc]
+    return out
+
+
 # --------------------------------------------------------------------------- cliente
 class PrismatikAuthError(RuntimeError):
     pass
@@ -181,8 +197,9 @@ class PrismatikSource:
 
     def __init__(self, on_frame: Callable[[Frame], None], host: str = "127.0.0.1", port: int = DEFAULT_PORT,
                  key: str = "", fps: float = 30.0, on_status: Callable[[str, bool], None] | None = None,
-                 timeout: float = 2.0):
+                 timeout: float = 2.0, saturation: float = 1.0, gain: float = 1.0):
         self.host, self.port, self.key, self.fps = host, port, key, fps
+        self.saturation, self.gain = saturation, gain           # se pueden cambiar en caliente
         self._on_frame = on_frame
         self._on_status = on_status
         self._timeout = timeout
@@ -284,7 +301,7 @@ class PrismatikSource:
                 self.leds = leds
                 self._status(f"Conectado: {len(leds)} LEDs", True)
                 continue
-            self._on_frame(apply_weights(weights, colors))
+            self._on_frame(enhance(apply_weights(weights, colors), self.saturation, self.gain))
             t_next += period
             delay = t_next - time.monotonic()
             if delay < -period:

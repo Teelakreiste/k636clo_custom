@@ -246,6 +246,12 @@ class MainWindow(QMainWindow):
         self.openrgb_transparent.toggled.connect(lambda v: self._set("openrgb_transparent_black", v))
         f3.addRow(self.prismatik_check)
         f3.addRow("Estado", self.prismatik_state)
+        self.prismatik_sat = QSlider(Qt.Orientation.Horizontal, minimum=100, maximum=300)
+        self.prismatik_gain = QSlider(Qt.Orientation.Horizontal, minimum=100, maximum=300)
+        self.prismatik_sat.valueChanged.connect(self._on_prismatik_enhance)
+        self.prismatik_gain.valueChanged.connect(self._on_prismatik_enhance)
+        f3.addRow("Saturación", self.prismatik_sat)
+        f3.addRow("Intensidad", self.prismatik_gain)
         f3.addRow(self.openrgb_transparent)
         help3 = QLabel("Lee los colores que Prismatik ya calcula (sin otra captura de pantalla). "
                        "Requiere la API activada en Prismatik → Experimental. Prioridad: Chroma de un "
@@ -302,7 +308,8 @@ class MainWindow(QMainWindow):
         widgets = (self.effect_combo, self.speed, self.direction, self.brightness, self.fps, self.idle_saving,
                    self.blank_exit,
                    self.start_min, self.openrgb_check, self.openrgb_port, self.chroma_check, self.chroma_appid,
-                   self.chroma_layout, self.chroma_smooth, self.prismatik_check, self.openrgb_transparent)
+                   self.chroma_layout, self.chroma_smooth, self.prismatik_check, self.openrgb_transparent,
+                   self.prismatik_sat, self.prismatik_gain)
         for wd in widgets:
             wd.blockSignals(True)
         self.effect_combo.setCurrentText(s.effect if s.effect in EFFECT_ORDER else fx.Wave.name)
@@ -320,6 +327,8 @@ class MainWindow(QMainWindow):
         self.chroma_layout.setCurrentText(s.chroma_layout)
         self.chroma_smooth.setChecked(s.chroma_smooth)
         self.prismatik_check.setChecked(s.prismatik_enabled)
+        self.prismatik_sat.setValue(int(s.prismatik_saturation * 100))
+        self.prismatik_gain.setValue(int(s.prismatik_gain * 100))
         self.openrgb_transparent.setChecked(s.openrgb_transparent_black)
         for wd in widgets:
             wd.blockSignals(False)
@@ -473,7 +482,8 @@ class MainWindow(QMainWindow):
         self._stop_prismatik()
         conf = read_conf()
         self.prismatik = PrismatikSource(self._prismatik_frame, port=conf.port, key=conf.key, fps=self.s.fps,
-                                         on_status=self.bridge.prismatik.emit)
+                                         on_status=self.bridge.prismatik.emit,
+                                         saturation=self.s.prismatik_saturation, gain=self.s.prismatik_gain)
         self.prismatik.start()
         self.prismatik_state.setText("Conectando…" if conf.enabled is not False else
                                      "La API de Prismatik está desactivada (Prismatik → Experimental)")
@@ -495,6 +505,13 @@ class MainWindow(QMainWindow):
         self.prismatik_state.setText(text)
         if not ok:
             self.engine.clear_external("prismatik")
+
+    def _on_prismatik_enhance(self, *_):
+        self._set("prismatik_saturation", self.prismatik_sat.value() / 100)
+        self._set("prismatik_gain", self.prismatik_gain.value() / 100)
+        if self.prismatik:
+            self.prismatik.saturation = self.s.prismatik_saturation
+            self.prismatik.gain = self.s.prismatik_gain
 
     def _on_prismatik_toggled(self, on):
         self._set("prismatik_enabled", on)
