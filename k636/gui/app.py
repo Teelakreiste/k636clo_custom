@@ -117,7 +117,7 @@ class MainWindow(QMainWindow):
         self.sel_label = QLabel("Selecciona teclas (clic o arrastrar; Ctrl para sumar)")
         btn_all = QPushButton("Todas", clicked=lambda: self.kb.set_selected(KEYS))
         btn_none = QPushButton("Ninguna", clicked=lambda: self.kb.set_selected([]))
-        self.btn_paint = QPushButton("Pintar selección…", clicked=self._paint_selection)
+        self.btn_paint = QPushButton("Pintar selección…", clicked=lambda: self._paint_selection())
         self.btn_clear = QPushButton("Apagar selección", clicked=lambda: self._paint_selection((0, 0, 0)))
         for w in (self.sel_label, btn_all, btn_none, self.btn_paint, self.btn_clear):
             sel_row.addWidget(w)

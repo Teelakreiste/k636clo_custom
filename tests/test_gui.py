@@ -83,3 +83,26 @@ def test_openrgb_desde_la_interfaz(app):
         assert w["frames"][-1].get("Space") != (0, 0, 255)       # vuelve al efecto local
     finally:
         win.quit()
+
+
+def test_boton_pintar_seleccion(app, monkeypatch):
+    """Pulsa el botón real (antes recibía el bool de 'clicked' como si fuera el color)."""
+    from PySide6.QtGui import QColor
+    from k636.gui import app as appmod
+    monkeypatch.setattr(appmod.QColorDialog, "getColor", staticmethod(lambda *a, **k: QColor(0, 255, 0)))
+    w = world()
+    win = make_window(app, w, effect=fx.Static.name, color=(0, 0, 255))
+    try:
+        pump(app, 0.3)
+        win.kb.set_selected(["Esc", "Q"])
+        win.btn_paint.click()
+        pump(app, 0.3)
+        assert win.s.effect == fx.PerKey.name
+        assert w["frames"][-1]["Esc"] == (0, 255, 0) and w["frames"][-1]["Q"] == (0, 255, 0)
+        assert w["frames"][-1]["W"] == (0, 0, 255)          # el resto conserva el color anterior
+        win.kb.set_selected(["Q"])
+        win.btn_clear.click()
+        pump(app, 0.3)
+        assert w["frames"][-1].get("Q", (0, 0, 0)) == (0, 0, 0)
+    finally:
+        win.quit()
