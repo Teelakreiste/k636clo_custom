@@ -13,7 +13,7 @@ from PySide6.QtCore import QLockFile, QObject, Qt, QTimer, Signal
 from PySide6.QtGui import QAction, QColor, QIcon, QPainter, QPixmap
 from PySide6.QtWidgets import (
     QApplication, QCheckBox, QColorDialog, QComboBox, QFormLayout, QGroupBox, QHBoxLayout, QLabel,
-    QLineEdit, QListWidget, QMainWindow, QMenu, QMessageBox, QPushButton, QSlider, QSpinBox,
+    QLineEdit, QListWidget, QMainWindow, QMenu, QMessageBox, QPushButton, QScrollArea, QSlider, QSpinBox,
     QSystemTrayIcon, QTabWidget, QVBoxLayout, QWidget,
 )
 
@@ -54,6 +54,16 @@ def app_icon() -> QIcon:
             p.drawRoundedRect(7 + col * 9, 19 + row * 9, 7, 7, 2, 2)
     p.end()
     return QIcon(pm)
+
+
+def scrollable(widget: QWidget) -> QScrollArea:
+    """Envuelve una pestaña para que tenga barra de desplazamiento si no cabe."""
+    area = QScrollArea()
+    area.setWidgetResizable(True)
+    area.setFrameShape(QScrollArea.Shape.NoFrame)
+    area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+    area.setWidget(widget)
+    return area
 
 
 def color_button_style(c) -> str:
@@ -132,9 +142,9 @@ class MainWindow(QMainWindow):
         root.addLayout(left, 3)
 
         tabs = QTabWidget()
-        tabs.addTab(self._tab_lighting(), "Iluminación")
-        tabs.addTab(self._tab_integrations(), "Chroma / OpenRGB")
-        tabs.addTab(self._tab_advanced(), "Opciones")
+        tabs.addTab(scrollable(self._tab_lighting()), "Iluminación")
+        tabs.addTab(scrollable(self._tab_integrations()), "Chroma / Ambi")
+        tabs.addTab(scrollable(self._tab_advanced()), "Opciones")
         tabs.setMinimumWidth(330)
         root.addWidget(tabs, 1)
         self.setCentralWidget(central)
@@ -242,7 +252,7 @@ class MainWindow(QMainWindow):
                        "juego encima, Prismatik debajo, efecto local al fondo.")
         help3.setWordWrap(True)
         f3.addRow(help3)
-        v.addWidget(g3)
+        v.insertWidget(0, g3)                      # lo más usado, arriba
         v.addStretch(1)
         return w
 
