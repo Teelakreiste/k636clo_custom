@@ -48,5 +48,16 @@ Software: Razer Synapse 4 (Chroma SDK 3.40), Artemis RGB con el proveedor OpenRG
 | 13 | Inicio con Windows: el comando de `HKCU\…\Run` lanzado desde `C:\Windows\System32` | Arranca, conecta y transmite; servidor en 6742 ✅ |
 | 13b | Reinicio de la PC con inicio automático y Artemis | Artemis arranca primero (18:51:21), falla y reintenta cada 30 s; k636 arranca solo (18:52:42); Artemis se conecta en el siguiente reintento (18:52:58) y Chroma vuelve ✅. El orden de arranque no importa |
 
+## 2026-11-20 — Modo ahorro (reposo a 5 fps)
+
+| # | Prueba | Resultado observado |
+|---|---|---|
+| 14 | Color fijo con el ahorro activado | Pasa a "En reposo" ~1 s después; el teclado se mantiene **estable**, sin parpadeos ni apagones ✅ |
+| 15 | Cambiar el color estando en reposo | Cambio **instantáneo** ✅ |
+| 16 | Ola arcoíris con el ahorro activado | Vuelve a frecuencia completa; animación **fluida** ✅ |
+| 17 | Pintar selección | Fallaba: el botón pasaba el bool de `clicked` como color (`TypeError`) → **corregido** (`ab95a9b`). Tras corregir: las teclas pintadas cambian **al instante** y el motor vuelve a reposo 1 s después ✅ |
+
+Conclusión: el ahorro se activa por defecto.
+
 Pendiente de probar en hardware: cambio de brillo y velocidad (bytes ya idénticos a las
 capturas 09 y 10), frecuencia mínima estable del modo en vivo y comportamiento tras suspender la PC.

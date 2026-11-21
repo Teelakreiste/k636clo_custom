@@ -2,6 +2,21 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [Sin publicar]
+
+### Añadido
+
+- Modo ahorro: si los colores no cambian, el motor reenvía a 5 fps; cualquier cambio vuelve a la
+  frecuencia completa en el siguiente tick. Activado por defecto tras probarlo en hardware.
+- `tools/chroma_prueba.py`: patrón de prueba por la API REST del Chroma SDK.
+- Sección de solución de problemas en el README.
+
+### Corregido
+
+- El botón *Pintar selección* no hacía nada (recibía el bool de `clicked` como color).
+- Una desconexión del teclado ya no cuenta como error del motor.
+- Documentación: Artemis sí reintenta la conexión cada 30 s.
+
 ## [0.2.0] — 2026-11-20
 
 ### Añadido

@@ -52,7 +52,7 @@ k636-gui            # o: python -m k636.gui
   tecla y apagado, con velocidad, dirección y brillo.
 - **Pintar por tecla:** selecciona teclas (clic o arrastrar; Ctrl para sumar) → *Pintar selección*.
 - **Chroma / OpenRGB:** servidor para Artemis y Razer Chroma Broadcast. Ver [docs/CHROMA.md](docs/CHROMA.md).
-- **Opciones:** fps, apagar al salir, iniciar minimizado, iniciar con Windows.
+- **Opciones:** fps, ahorro en reposo (5 fps cuando los colores no cambian; activado por defecto), apagar al salir, iniciar minimizado, iniciar con Windows.
 - Sigue funcionando en la bandeja del sistema al cerrar la ventana. Se reconecta sola si
   desconectas el teclado o la PC vuelve de la suspensión.
 
@@ -163,11 +163,9 @@ oficial que lo origina (ver [docs/SEGURIDAD.md](docs/SEGURIDAD.md)).
 
 ## Hoja de ruta
 
-1. Probar en hardware el modo ahorro (reposo a 5 fps) y activarlo por defecto si va bien.
-2. Medir la frecuencia mínima estable del modo en vivo (para bajar el consumo cuando no hay animación).
-3. Efecto reactivo a las teclas pulsadas.
-4. Captura del cambio de color de un efecto, para implementar la paleta.
-5. Instalador (PyInstaller) para no depender de Python.
+1. Efecto reactivo a las teclas pulsadas.
+2. Captura del cambio de color de un efecto, para implementar la paleta.
+3. Instalador (PyInstaller) para no depender de Python.
 
 ## Referencias
 
