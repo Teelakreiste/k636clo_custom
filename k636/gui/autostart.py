@@ -9,21 +9,27 @@ VALUE = "K636Lighting"
 
 
 def command() -> str:
+    """Comando para arrancar esta misma instalación: el .exe empaquetado o pythonw -m k636.gui."""
+    if getattr(sys, "frozen", False):
+        return f'"{sys.executable}"'
     exe = Path(sys.executable)
     pythonw = exe.with_name("pythonw.exe")
     return f'"{pythonw if pythonw.exists() else exe}" -m k636.gui'
 
 
-def is_enabled() -> bool:
+def current() -> str | None:
     if sys.platform != "win32":
-        return False
+        return None
     import winreg
     try:
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY) as k:
-            winreg.QueryValueEx(k, VALUE)
-            return True
+            return winreg.QueryValueEx(k, VALUE)[0]
     except OSError:
-        return False
+        return None
+
+
+def is_enabled() -> bool:
+    return current() is not None
 
 
 def set_enabled(on: bool):
@@ -38,3 +44,13 @@ def set_enabled(on: bool):
                 winreg.DeleteValue(k, VALUE)
             except FileNotFoundError:
                 pass
+
+
+def refresh() -> bool:
+    """Si el inicio automático está activado pero apunta a otra instalación (p. ej. antes era
+    ``pythonw -m k636.gui`` y ahora se usa el .exe), lo actualiza. Devuelve True si cambió."""
+    cur = current()
+    if cur is not None and cur != command():
+        set_enabled(True)
+        return True
+    return False

@@ -622,9 +622,40 @@ def setup_logging():
     logging.basicConfig(level=logging.INFO, handlers=[handler, logging.StreamHandler()])
 
 
+def self_check() -> int:
+    """Verifica que la instalación está completa SIN abrir el teclado (para probar el .exe)."""
+    import hid
+    from PySide6 import __version__ as qt_version
+    from .. import driver
+    from ..keymap import KEYS as keys
+    problems = []
+    if len(keys) != 94:
+        problems.append(f"mapa con {len(keys)} teclas")
+    if len(driver.FRAME_BC_TEMPLATE) != 1032 or len(driver.FRAME_C0) != 1032:
+        problems.append("plantillas de paquetes incompletas")
+    try:
+        n = len(hid.enumerate(driver.VID, driver.PID))          # solo enumera, no abre
+    except Exception as e:                                       # pragma: no cover
+        problems.append(f"hidapi: {e}")
+        n = -1
+    msg = (f"k636 {__version__} · PySide6 {qt_version} · interfaces del K636 visibles: {n} · "
+           f"{'OK' if not problems else 'PROBLEMAS: ' + '; '.join(problems)}")
+    log.info("autocomprobación: %s", msg)
+    print(msg)
+    return 0 if not problems else 1
+
+
 def main(argv=None) -> int:
     setup_logging()
-    app = QApplication(argv if argv is not None else sys.argv)
+    argv = list(argv if argv is not None else sys.argv)
+    if "--check" in argv:
+        return self_check()
+    try:
+        if autostart.refresh():
+            log.info("inicio automático actualizado a: %s", autostart.command())
+    except OSError as e:
+        log.warning("no se pudo actualizar el inicio automático: %s", e)
+    app = QApplication(argv)
     app.setApplicationName("K636 Lighting")
     app.setQuitOnLastWindowClosed(False)
     app.setStyle("Fusion")

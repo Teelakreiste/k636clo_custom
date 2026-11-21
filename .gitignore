@@ -15,3 +15,8 @@ capturas/
 
 # Copias de la configuración del teclado del usuario
 backups/
+
+# Construcción del .exe (packaging/build_exe.py)
+build/
+dist/
+*.spec

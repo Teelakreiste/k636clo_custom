@@ -59,6 +59,17 @@ k636-gui            # o: python -m k636.gui
 
 Todo lo que hace la aplicación va al teclado **en vivo**: no escribe en la flash.
 
+### Ejecutable para Windows (sin Python)
+
+```bash
+pip install -e ".[dev]"
+python packaging/build_exe.py      # → dist/K636 Lighting/K636 Lighting.exe
+```
+
+Copia la carpeta `dist/K636 Lighting` entera a donde quieras y abre `K636 Lighting.exe`.
+`"K636 Lighting.exe" --check` verifica la instalación sin abrir el teclado. Si el inicio con Windows
+estaba activado con otra instalación, el .exe lo actualiza solo al abrirse.
+
 ### Línea de comandos
 
 ```bash
@@ -168,7 +179,6 @@ oficial que lo origina (ver [docs/SEGURIDAD.md](docs/SEGURIDAD.md)).
 1. Reparto más nítido para Prismatik (zonas más definidas) o modo "colores puros".
 2. Efecto reactivo a las teclas pulsadas.
 3. Captura del cambio de color de un efecto, para implementar la paleta.
-4. Instalador (PyInstaller) para no depender de Python.
 
 ## Referencias
 

@@ -15,6 +15,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 - Mezcla por capas en el motor: con `transparent_black`, el negro de una fuente deja ver la de abajo
   (Chroma de Artemis encima de Prismatik).
 - Pestañas con desplazamiento; pestaña renombrada a "Chroma / Ambi".
+- Ejecutable para Windows con PyInstaller (`packaging/build_exe.py`), autocomprobación `--check`
+  y actualización automática de la entrada de inicio con Windows.
 
 ### Corregido
 
