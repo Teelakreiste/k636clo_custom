@@ -65,6 +65,19 @@ teclado más. El protocolo se negocia hasta la versión 4 y está probado con el
 
 Prioridad de fuentes en el motor: **OpenRGB > Chroma Broadcast > efecto local**.
 
+## Extra: el teclado sigue lo que se ve en pantalla (Ambilight de Artemis)
+
+Artemis tiene un pincel oficial **Ambilight** (*Workshop → Plugins → Ambilight*) que captura la
+pantalla. Combinado con Chroma en el **mismo perfil** (*Chroma Reader*):
+
+1. Capa **Chroma Reader** arriba, con **Transparent Black** activado.
+2. Capa **Ambilight** debajo, cubriendo todo el K636, con la pantalla correcta elegida.
+
+Así, cuando un juego manda Chroma se ve Chroma, y el resto del tiempo se ve la pantalla.
+**Sin Transparent Black, el negro de Chroma (sin juego activo) tapa la capa Ambilight y el
+teclado queda apagado.** La captura la hace Artemis: si se cierra, k636 vuelve a su efecto local.
+Puede no capturar juegos en pantalla completa exclusiva (usar "sin bordes").
+
 ## Opción alternativa: Chroma Broadcast API
 
 `RzChromaBroadcastAPI64.dll` (en `C:\Windows\System32`, instalada por Synapse) entrega los colores

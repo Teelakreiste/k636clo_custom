@@ -59,5 +59,13 @@ Software: Razer Synapse 4 (Chroma SDK 3.40), Artemis RGB con el proveedor OpenRG
 
 Conclusión: el ahorro se activa por defecto.
 
+## 2026-11-20 — Ambilight de Artemis + Chroma en el mismo perfil
+
+| # | Prueba | Resultado observado |
+|---|---|---|
+| 18 | Capa Ambilight debajo de Chroma Reader, **sin** Transparent Black | Teclado apagado: k636 recibe las 94 teclas en negro (consulta de solo lectura al servidor OpenRGB) → el negro de Chroma tapaba la pantalla |
+| 19 | Con Transparent Black activado en la capa Chroma | 94/94 teclas con color y cambiando según la pantalla ✅ |
+| 20 | Dead Cells (`deadcells_gl.exe`) | Se registra solo como primero en la prioridad de Chroma; en el menú manda el teclado en negro. Pendiente: comprobar durante una partida |
+
 Pendiente de probar en hardware: cambio de brillo y velocidad (bytes ya idénticos a las
 capturas 09 y 10), frecuencia mínima estable del modo en vivo y comportamiento tras suspender la PC.
