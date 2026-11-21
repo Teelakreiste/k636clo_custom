@@ -10,6 +10,11 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
   frecuencia completa en el siguiente tick. Activado por defecto tras probarlo en hardware.
 - `tools/chroma_prueba.py`: patrón de prueba por la API REST del Chroma SDK.
 - Sección de solución de problemas en el README.
+- Fuente **Prismatik**: el teclado sigue al ambilight leyendo su API (solo lectura), con realce de
+  saturación e intensidad.
+- Mezcla por capas en el motor: con `transparent_black`, el negro de una fuente deja ver la de abajo
+  (Chroma de Artemis encima de Prismatik).
+- Pestañas con desplazamiento; pestaña renombrada a "Chroma / Ambi".
 
 ### Corregido
 

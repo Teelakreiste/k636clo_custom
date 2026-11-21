@@ -67,5 +67,20 @@ Conclusión: el ahorro se activa por defecto.
 | 19 | Con Transparent Black activado en la capa Chroma | 94/94 teclas con color y cambiando según la pantalla ✅ |
 | 20 | Dead Cells (`deadcells_gl.exe`) | Se registra solo como primero en la prioridad de Chroma; en el menú manda el teclado en negro. Pendiente: comprobar durante una partida |
 
+## 2026-11-20 — Prismatik
+
+Prismatik (Adalight, 49 LEDs: 21 arriba, 14 abajo, 7 por lado; captura DDupl), API en 127.0.0.1:3636.
+
+| # | Prueba | Resultado observado |
+|---|---|---|
+| 21 | Consulta de solo lectura a la API | `getleds` y `getcolors` disponibles (~4300 respuestas/s); sin clave |
+| 22 | k636 sigue a Prismatik | "Prismatik conectado: 49 LEDs", `fuente: prismatik`; el teclado sigue al ambilight ✅ |
+| 23 | Colores sin realce | Se ven apagados (promedios de zona) → realce de saturación ×1,6 e intensidad ×1,4 por defecto; "se ve bien", aunque algo suave |
+| 24 | Pestaña cortada en ventanas pequeñas | Corregido: pestañas con desplazamiento, Prismatik primero |
+
+Congelamientos de Chrome durante estas pruebas: solo en Chrome, sin carga de CPU/GPU medible;
+Windows registra `LiveKernelEvent 141` (timeout del motor de vídeo). Apunta a la aceleración por
+hardware de Chrome con el driver de NVIDIA, no a k636 (que no usa la GPU).
+
 Pendiente de probar en hardware: cambio de brillo y velocidad (bytes ya idénticos a las
 capturas 09 y 10), frecuencia mínima estable del modo en vivo y comportamiento tras suspender la PC.

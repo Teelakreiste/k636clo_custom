@@ -65,6 +65,25 @@ teclado más. El protocolo se negocia hasta la versión 4 y está probado con el
 
 Prioridad de fuentes en el motor: **OpenRGB > Chroma Broadcast > efecto local**.
 
+## El teclado sigue a tu ambilight (Prismatik) — recomendado
+
+Si usas **Prismatik** para la tira de LEDs de la pantalla, k636 puede leer los colores que
+Prismatik ya calcula, **sin otra captura de pantalla** y sin Artemis:
+
+1. Prismatik → *Experimental* → activa el **servidor API** (127.0.0.1:3636; la clave, si la pones,
+   k636 la lee sola de `~/Prismatik/main.conf`).
+2. k636 → pestaña *Chroma / Ambi* → **Seguir los colores de Prismatik**. Estado: *Conectado: N LEDs*.
+3. Ajusta **Saturación** e **Intensidad** (por defecto ×1,6 y ×1,4): los colores de Prismatik son
+   promedios de zona y en las teclas se ven apagados sin realce.
+
+Reparto: fila de arriba del teclado ← LEDs de arriba de la pantalla; fila de abajo ← LEDs de abajo;
+en medio, mezcla gradual; teclas de los costados ← también los LEDs laterales. Solo se usan comandos
+de lectura (`getleds`, `getcolors`): nunca `lock` ni `setcolor`, así que la tira no se ve afectada.
+
+Con Artemis abierto para Chroma, activa *Negro de Artemis/OpenRGB = transparente* (por defecto):
+sin juego se ve Prismatik; con juego, las teclas que pinta Chroma quedan encima. En ese caso
+**quita la capa Ambilight de Artemis**, que ya no hace falta y suma una segunda captura.
+
 ## Extra: el teclado sigue lo que se ve en pantalla (Ambilight de Artemis)
 
 Artemis tiene un pincel oficial **Ambilight** (*Workshop → Plugins → Ambilight*) que captura la

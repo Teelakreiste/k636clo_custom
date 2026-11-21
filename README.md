@@ -23,6 +23,7 @@ El driver **solo envía paquetes con la forma exacta de esas capturas**.
 | Color fijo de los efectos (paleta) | ⛔ No implementado: falta una captura que cambie la paleta |
 | Aplicación de escritorio (efectos, pintado por tecla, bandeja) | ✅ Probada en hardware (efectos, pintado, reconexión) |
 | Razer Chroma vía Artemis (servidor SDK de OpenRGB) | ✅ Probado en hardware de punta a punta (Wallpaper Engine → Chroma → Artemis → K636) |
+| Seguir al ambilight Prismatik (sin segunda captura) | ✅ Probado en hardware |
 | Razer Chroma Broadcast (5 colores por zonas) | ✅ Tests con DLL simulada · requiere App ID de Razer |
 
 El detalle de cada prueba está en [docs/PRUEBAS_HARDWARE.md](docs/PRUEBAS_HARDWARE.md).
@@ -51,7 +52,7 @@ k636-gui            # o: python -m k636.gui
 - **Iluminación:** ola arcoíris, espectro, respiración, estrellas, color fijo, degradado, por
   tecla y apagado, con velocidad, dirección y brillo.
 - **Pintar por tecla:** selecciona teclas (clic o arrastrar; Ctrl para sumar) → *Pintar selección*.
-- **Chroma / OpenRGB:** servidor para Artemis y Razer Chroma Broadcast. Ver [docs/CHROMA.md](docs/CHROMA.md).
+- **Chroma / Ambi:** seguir a Prismatik (ambilight), servidor para Artemis (Chroma por tecla) y Razer Chroma Broadcast. Ver [docs/CHROMA.md](docs/CHROMA.md).
 - **Opciones:** fps, ahorro en reposo (5 fps cuando los colores no cambian; activado por defecto), apagar al salir, iniciar minimizado, iniciar con Windows.
 - Sigue funcionando en la bandeja del sistema al cerrar la ventana. Se reconecta sola si
   desconectas el teclado o la PC vuelve de la suspensión.
@@ -115,6 +116,7 @@ k636/                 paquete Python
   engine.py           motor en vivo: stream, prioridades, reconexión, paradas de seguridad
   openrgb_server.py   servidor del SDK de OpenRGB (Artemis y otros clientes)
   chroma_broadcast.py cliente de Razer Chroma Broadcast
+  prismatik.py        lector de la API de Prismatik (ambilight)
   settings.py         preferencias de la aplicación
   gui/                aplicación de escritorio (PySide6)
   cli.py              línea de comandos
@@ -163,9 +165,10 @@ oficial que lo origina (ver [docs/SEGURIDAD.md](docs/SEGURIDAD.md)).
 
 ## Hoja de ruta
 
-1. Efecto reactivo a las teclas pulsadas.
-2. Captura del cambio de color de un efecto, para implementar la paleta.
-3. Instalador (PyInstaller) para no depender de Python.
+1. Reparto más nítido para Prismatik (zonas más definidas) o modo "colores puros".
+2. Efecto reactivo a las teclas pulsadas.
+3. Captura del cambio de color de un efecto, para implementar la paleta.
+4. Instalador (PyInstaller) para no depender de Python.
 
 ## Referencias
 
