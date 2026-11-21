@@ -23,13 +23,14 @@ from ..chroma_broadcast import ChromaBroadcast, dll_available
 from ..engine import LiveEngine, State, Status
 from ..keymap import KEYS
 from ..openrgb_server import OpenRGBServer
+from ..prismatik import PrismatikSource, read_conf
 from ..settings import CONFIG_DIR, Settings
 from . import autostart
 from .keyboard_view import KeyboardView
 
 log = logging.getLogger("k636.gui")
 
-PRIO_BROADCAST, PRIO_OPENRGB = 1, 2
+PRIO_BROADCAST, PRIO_PRISMATIK, PRIO_OPENRGB = 1, 2, 3
 IDLE_FPS = 5.0
 EFFECT_ORDER = [fx.Wave.name, fx.Spectrum.name, fx.Breathing.name, fx.Starlight.name, fx.Static.name,
                 fx.Gradient.name, fx.PerKey.name, fx.Off.name]
@@ -67,6 +68,7 @@ class Bridge(QObject):
     frame = Signal(dict)
     clients = Signal(list)
     chroma_live = Signal(bool)
+    prismatik = Signal(str, bool)
 
 
 class MainWindow(QMainWindow):
@@ -94,6 +96,7 @@ class MainWindow(QMainWindow):
         self.bridge.frame.connect(self.kb.set_colors)
         self.bridge.clients.connect(self._on_clients)
         self.bridge.chroma_live.connect(self._on_chroma_live)
+        self.bridge.prismatik.connect(self._on_prismatik_status)
 
         self._save_timer = QTimer(self, singleShot=True, interval=600, timeout=self._save)
         self._load_into_ui()
@@ -103,6 +106,9 @@ class MainWindow(QMainWindow):
             self._start_openrgb()
         if self.s.chroma_enabled:
             self._start_chroma()
+        self.prismatik: PrismatikSource | None = None
+        if self.s.prismatik_enabled:
+            self._start_prismatik()
 
     # ================================================================== UI
     def _build_ui(self):
@@ -217,6 +223,26 @@ class MainWindow(QMainWindow):
         if not dll_available():
             self.chroma_state.setText("RzChromaBroadcastAPI no encontrado (instala Razer Synapse)")
         v.addWidget(g2)
+
+        g3 = QGroupBox("Prismatik (tu ambilight)")
+        f3 = QFormLayout(g3)
+        self.prismatik_check = QCheckBox("Seguir los colores de Prismatik")
+        self.prismatik_check.toggled.connect(self._on_prismatik_toggled)
+        self.prismatik_state = QLabel("Desactivado")
+        self.prismatik_state.setWordWrap(True)
+        self.openrgb_transparent = QCheckBox("Negro de Artemis/OpenRGB = transparente")
+        self.openrgb_transparent.setToolTip("Las teclas que Artemis manda en negro dejan ver a Prismatik "
+                                            "o al efecto local (como Transparent Black en Artemis).")
+        self.openrgb_transparent.toggled.connect(lambda v: self._set("openrgb_transparent_black", v))
+        f3.addRow(self.prismatik_check)
+        f3.addRow("Estado", self.prismatik_state)
+        f3.addRow(self.openrgb_transparent)
+        help3 = QLabel("Lee los colores que Prismatik ya calcula (sin otra captura de pantalla). "
+                       "Requiere la API activada en Prismatik → Experimental. Prioridad: Chroma de un "
+                       "juego encima, Prismatik debajo, efecto local al fondo.")
+        help3.setWordWrap(True)
+        f3.addRow(help3)
+        v.addWidget(g3)
         v.addStretch(1)
         return w
 
@@ -266,7 +292,7 @@ class MainWindow(QMainWindow):
         widgets = (self.effect_combo, self.speed, self.direction, self.brightness, self.fps, self.idle_saving,
                    self.blank_exit,
                    self.start_min, self.openrgb_check, self.openrgb_port, self.chroma_check, self.chroma_appid,
-                   self.chroma_layout, self.chroma_smooth)
+                   self.chroma_layout, self.chroma_smooth, self.prismatik_check, self.openrgb_transparent)
         for wd in widgets:
             wd.blockSignals(True)
         self.effect_combo.setCurrentText(s.effect if s.effect in EFFECT_ORDER else fx.Wave.name)
@@ -283,6 +309,8 @@ class MainWindow(QMainWindow):
         self.chroma_appid.setText(s.chroma_app_id)
         self.chroma_layout.setCurrentText(s.chroma_layout)
         self.chroma_smooth.setChecked(s.chroma_smooth)
+        self.prismatik_check.setChecked(s.prismatik_enabled)
+        self.openrgb_transparent.setChecked(s.openrgb_transparent_black)
         for wd in widgets:
             wd.blockSignals(False)
         self._refresh_controls()
@@ -377,8 +405,10 @@ class MainWindow(QMainWindow):
         self.status_dot.setStyleSheet(f"color: {color}; font-size: 16px;")
         txt = st.state.value.capitalize()
         if st.state == State.CONECTADO and st.fps:
-            src = {"efecto": "efecto local", "openrgb": "OpenRGB/Artemis", "broadcast": "Chroma Broadcast"}
-            txt += f" · {st.fps:.0f} fps · fuente: {src.get(st.source, st.source)}"
+            src = {"efecto": "efecto local", "openrgb": "OpenRGB/Artemis", "broadcast": "Chroma Broadcast",
+                   "prismatik": "Prismatik"}
+            names = " + ".join(src.get(x, x) for x in st.source.split("+"))
+            txt += f" · {st.fps:.0f} fps · fuente: {names}"
         elif st.message:
             txt += f" · {st.message}"
         self.status_text.setText(txt)
@@ -425,7 +455,40 @@ class MainWindow(QMainWindow):
         self.openrgb_state.setText("Desactivado")
 
     def _openrgb_colors(self, frame):
-        self.engine.push_external("openrgb", frame, priority=PRIO_OPENRGB, ttl=None)
+        self.engine.push_external("openrgb", frame, priority=PRIO_OPENRGB, ttl=None,
+                                  transparent_black=self.s.openrgb_transparent_black)
+
+    # ---------------------------------------------------------------- Prismatik
+    def _start_prismatik(self):
+        self._stop_prismatik()
+        conf = read_conf()
+        self.prismatik = PrismatikSource(self._prismatik_frame, port=conf.port, key=conf.key, fps=self.s.fps,
+                                         on_status=self.bridge.prismatik.emit)
+        self.prismatik.start()
+        self.prismatik_state.setText("Conectando…" if conf.enabled is not False else
+                                     "La API de Prismatik está desactivada (Prismatik → Experimental)")
+
+    def _stop_prismatik(self):
+        if getattr(self, "prismatik", None):
+            self.prismatik.stop()
+            self.prismatik = None
+        self.engine.clear_external("prismatik")
+        if hasattr(self, "prismatik_state"):
+            self.prismatik_state.setText("Desactivado")
+
+    def _prismatik_frame(self, frame):
+        self.engine.push_external("prismatik", frame, priority=PRIO_PRISMATIK, ttl=2.0)
+
+    def _on_prismatik_status(self, text, ok):
+        if self.prismatik is None:
+            return
+        self.prismatik_state.setText(text)
+        if not ok:
+            self.engine.clear_external("prismatik")
+
+    def _on_prismatik_toggled(self, on):
+        self._set("prismatik_enabled", on)
+        self._start_prismatik() if on else self._stop_prismatik()
 
     def _on_clients(self, clients):
         self.openrgb_clients.clear()
@@ -518,6 +581,7 @@ class MainWindow(QMainWindow):
         self._save_timer.stop()
         self._save()
         self._stop_chroma()
+        self._stop_prismatik()
         self._stop_openrgb()
         self.engine.stop(blank=self.s.blank_on_exit)
         self.tray.hide()

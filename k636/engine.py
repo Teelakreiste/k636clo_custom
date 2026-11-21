@@ -74,7 +74,7 @@ class LiveEngine:
         self._lock = threading.Lock()
         self._effect: Effect = Off()
         self._effect_t0 = time.monotonic()
-        self._external: dict[str, tuple[float, Frame, int, float | None]] = {}
+        self._external: dict[str, tuple[float, Frame, int, float | None, bool]] = {}
         self._thread: threading.Thread | None = None
         self._stop = threading.Event()
         self._wake = threading.Event()
@@ -97,16 +97,18 @@ class LiveEngine:
             self._effect = effect
             self._effect_t0 = time.monotonic()
 
-    def push_external(self, source: str, frame: Frame, priority: int = 0, ttl: float | None = -1.0):
-        """Frame de una fuente externa (Chroma, OpenRGB).
+    def push_external(self, source: str, frame: Frame, priority: int = 0, ttl: float | None = -1.0,
+                      transparent_black: bool = False):
+        """Frame de una fuente externa (Chroma, OpenRGB, Prismatik).
 
         ``ttl``: segundos de validez sin nuevos frames (-1 = ``external_timeout``, None = hasta
-        ``clear_external``). Entre fuentes válidas gana la de mayor ``priority`` y, a igualdad,
-        la más reciente.
+        ``clear_external``). Las fuentes válidas se apilan por ``priority`` (a igualdad, la más
+        reciente arriba). Una fuente opaca tapa todo lo de abajo; con ``transparent_black`` sus
+        teclas en negro dejan ver la capa inferior (como *Transparent Black* de Artemis).
         """
         ttl = self.external_timeout if ttl is not None and ttl < 0 else ttl
         with self._lock:
-            self._external[source] = (time.monotonic(), dict(frame), priority, ttl)
+            self._external[source] = (time.monotonic(), dict(frame), priority, ttl, transparent_black)
 
     def clear_external(self, source: str):
         with self._lock:
@@ -153,13 +155,21 @@ class LiveEngine:
 
     def _compose(self, now: float) -> tuple[Frame, str]:
         with self._lock:
-            fresh = [(prio, t, src, f) for src, (t, f, prio, ttl) in self._external.items()
-                     if ttl is None or now - t <= ttl]
+            layers = sorted(((prio, t, src, f, tb) for src, (t, f, prio, ttl, tb) in self._external.items()
+                             if ttl is None or now - t <= ttl), key=lambda x: (x[0], x[1]))
             effect, t0 = self._effect, self._effect_t0
-        if fresh:
-            _, _, source, frame = max(fresh, key=lambda x: (x[0], x[1]))
-            return frame, source
-        return effect.render(now - t0), "efecto"
+        # Desde la capa opaca más alta hacia arriba; si no hay ninguna opaca, la base es el efecto.
+        start = max((i for i, layer in enumerate(layers) if not layer[4]), default=-1)
+        if start >= 0:
+            frame, source = dict(layers[start][3]), layers[start][2]
+        else:
+            frame, source = effect.render(now - t0), "efecto"
+        for _, _, src, f, _ in layers[start + 1:]:
+            lit = {k: c for k, c in f.items() if any(c)}
+            if lit:
+                frame.update(lit)                      # frame ya es una copia propia
+                source = src if len(lit) >= len(frame) // 2 else f"{source}+{src}"
+        return frame, source
 
     def _sleep(self, seconds: float) -> bool:
         """Espera interrumpible. Devuelve True si hay que salir."""

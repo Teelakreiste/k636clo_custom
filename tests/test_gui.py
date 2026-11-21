@@ -106,3 +106,33 @@ def test_boton_pintar_seleccion(app, monkeypatch):
         assert w["frames"][-1].get("Q", (0, 0, 0)) == (0, 0, 0)
     finally:
         win.quit()
+
+
+def test_prismatik_debajo_y_chroma_encima(app, monkeypatch):
+    openrgb = pytest.importorskip("openrgb")
+    from k636.gui import app as appmod
+    from k636.prismatik import PrismatikConf
+    from test_prismatik import LEDS, FakePrismatik
+    prism = FakePrismatik()
+    prism.colors = [(0, 0, 180)] * len(LEDS)
+    monkeypatch.setattr(appmod, "read_conf", lambda: PrismatikConf(port=prism.port, enabled=True, found=True))
+    w = world()
+    win = make_window(app, w, openrgb_port=0, prismatik_enabled=True)
+    try:
+        pump(app, 1.4)                                      # la barra de estado se refresca cada 1 s
+        assert w["frames"][-1]["Space"] == (0, 0, 180), "no sigue a Prismatik"
+        assert "Prismatik" in win.status_text.text()
+        win.openrgb_check.setChecked(True)
+        client = openrgb.OpenRGBClient("127.0.0.1", win.openrgb.port, name="artemis-simulado")
+        dev = client.devices[0]
+        colors = [openrgb.utils.RGBColor(0, 0, 0)] * len(dev.leds)
+        from k636.openrgb_server import LED_KEYS
+        colors[LED_KEYS.index("W")] = openrgb.utils.RGBColor(255, 0, 0)
+        dev.set_colors(colors)
+        pump(app, 0.5)
+        f = w["frames"][-1]
+        assert f["W"] == (255, 0, 0) and f["Space"] == (0, 0, 180)    # Chroma encima, Prismatik debajo
+        client.disconnect()
+    finally:
+        win.quit()
+        prism.close()

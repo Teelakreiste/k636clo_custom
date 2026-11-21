@@ -34,6 +34,8 @@ class Settings:
     chroma_app_id: str = ""
     chroma_layout: str = "columnas"
     chroma_smooth: bool = True
+    prismatik_enabled: bool = False
+    openrgb_transparent_black: bool = True     # negro de Artemis deja ver la capa de abajo
 
     # ------------------------------------------------------------------ persistencia
     @classmethod

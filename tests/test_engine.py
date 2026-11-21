@@ -207,3 +207,34 @@ def test_sin_ahorro_envia_siempre():
     time.sleep(1.0)
     eng.stop()
     assert len(w["frames"]) > 45
+
+
+def test_negro_transparente_deja_ver_la_capa_de_abajo():
+    w = world()
+    eng, _ = make(w)
+    eng.effect = fx.Static((9, 9, 9))
+    eng.start()
+    ambi = {k: (0, 0, 200) for k in fx.KEY_NAMES}
+    eng.push_external("prismatik", ambi, priority=1, ttl=None)
+    chroma = {k: (0, 0, 0) for k in fx.KEY_NAMES}
+    chroma["W"] = (255, 0, 0)
+    eng.push_external("openrgb", chroma, priority=2, ttl=None, transparent_black=True)
+    assert wait_until(lambda: w["frames"] and w["frames"][-1].get("W") == (255, 0, 0))
+    f = w["frames"][-1]
+    assert f["Esc"] == (0, 0, 200) and f["Space"] == (0, 0, 200)   # el resto deja ver a Prismatik
+    eng.clear_external("prismatik")                                  # sin capa opaca: base = efecto
+    assert wait_until(lambda: w["frames"][-1].get("Esc") == (9, 9, 9))
+    assert w["frames"][-1]["W"] == (255, 0, 0)
+    eng.stop()
+
+
+def test_fuente_opaca_tapa_lo_de_abajo():
+    w = world()
+    eng, _ = make(w)
+    eng.effect = fx.Static((9, 9, 9))
+    eng.start()
+    eng.push_external("prismatik", {k: (0, 0, 200) for k in fx.KEY_NAMES}, priority=1, ttl=None)
+    eng.push_external("openrgb", {"W": (255, 0, 0)}, priority=2, ttl=None)             # opaca
+    assert wait_until(lambda: w["frames"] and w["frames"][-1].get("W") == (255, 0, 0))
+    assert w["frames"][-1].get("Esc") is None
+    eng.stop()
