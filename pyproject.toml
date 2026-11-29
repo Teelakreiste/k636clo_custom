@@ -8,6 +8,7 @@ version = "0.2.0"
 description = "Driver abierto de iluminación para el teclado Redragon K636 (258A:0049), con modo en vivo para integrar Razer Chroma"
 readme = "README.md"
 requires-python = ">=3.10"
+license = { text = "MIT" }
 authors = [{ name = "Teelakreiste" }]
 dependencies = ["hidapi>=0.14"]
 

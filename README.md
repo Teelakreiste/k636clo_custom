@@ -188,3 +188,7 @@ oficial que lo origina (ver [docs/SEGURIDAD.md](docs/SEGURIDAD.md)).
 - [OpenRGB](https://gitlab.com/CalcProgrammer1/OpenRGB): detector `258A:0049` desactivado por bricks.
 
 Proyecto no oficial, sin relación con Redragon ni Razer. Úsalo bajo tu propio riesgo.
+
+## Licencia
+
+[MIT](LICENSE). Sin relación con Redragon ni Razer; úsalo bajo tu responsabilidad (ver [docs/SEGURIDAD.md](docs/SEGURIDAD.md)).
